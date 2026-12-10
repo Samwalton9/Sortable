@@ -15,7 +15,8 @@ components:
       mount: all
 
   # Generate each day's game at midnight (UTC), so that players do not wait.
-  # This gets the statistics of all candidate wikis and takes some minutes.
+  # When the statistics snapshot is 7 days old, this also makes a new one,
+  # which takes some minutes.
   generate-game:
     component_type: scheduled
     build:

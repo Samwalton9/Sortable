@@ -9,7 +9,7 @@ from pathlib import Path
 import click
 from flask import Flask, abort, jsonify, render_template, request, url_for
 
-from sortable import generators
+from sortable import generators, site_statistics
 from sortable.games import GameDefinitionError, GameStore
 
 APP_DIR = Path(__file__).resolve().parent
@@ -39,13 +39,21 @@ app.config.update(
     PUBLIC_URL=os.environ.get("SORTABLE_PUBLIC_URL", ""),
 )
 
+
+def generator_context() -> generators.GeneratorContext:
+    return generators.GeneratorContext(
+        user_agent=app.config["USER_AGENT"], cache_dir=app.config["CACHE_DIR"]
+    )
+
+
+def generate_game(date: datetime.date):
+    return generators.generate_game(date, generator_context())
+
+
 game_store = GameStore(
     manual_games_dir=app.config["GAMES_DIR"],
     cache_dir=app.config["CACHE_DIR"],
-    generate_game=lambda date: generators.generate_game(
-        date,
-        generators.GeneratorContext(user_agent=app.config["USER_AGENT"]),
-    ),
+    generate_game=generate_game,
 )
 
 
@@ -122,6 +130,7 @@ def check_guess():
             for item_id, item in revealed_items.items()
         }
         response["unit"] = game.unit
+        response["asOf"] = game.as_of
     return jsonify(response)
 
 
@@ -143,6 +152,15 @@ def generate_command(date_text: str | None):
     click.echo(f"{date} ({game.source}): {game.title}")
     for position, item in enumerate(game.items, start=1):
         click.echo(f"  {position}. {item['label']}: {item['display']}")
+
+
+@app.cli.command("refresh-statistics")
+def refresh_statistics_command():
+    """Get the statistics of all open wikis again, and save them."""
+    snapshot = site_statistics.refresh_snapshot(
+        app.config["USER_AGENT"], app.config["CACHE_DIR"], today_utc()
+    )
+    click.echo(f"Saved the statistics of {len(snapshot['wikis'])} wikis.")
 
 
 @app.cli.command("check-games")

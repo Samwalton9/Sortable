@@ -9,51 +9,53 @@ and add it to GAME_GENERATORS.
 from __future__ import annotations
 
 import datetime
-import logging
 import random
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
+from pathlib import Path
 
-from . import wiki_api
+from . import creation_dates, site_statistics
 from .games import ITEMS_PER_GAME, Game, build_game
-
-logger = logging.getLogger(__name__)
-
-# If more than this share of the statistics requests fail, stop.
-MAX_FAILED_REQUEST_SHARE = 0.1
-
-# Choose Wikipedias only from this number of the largest ones. Most
-# Wikipedias are small, and players do not know them.
-MAX_WIKIPEDIA_RANK = 100
 
 # If the chosen wikis have the same value, choose again. Stop after this
 # number of attempts.
 MAX_SAMPLE_ATTEMPTS = 5
 
 
+# The names of the projects, by site matrix code.
+PROJECT_NAMES = {
+    "wiki": "Wikipedia",
+    "wiktionary": "Wiktionary",
+    "wikibooks": "Wikibooks",
+    "wikiquote": "Wikiquote",
+    "wikisource": "Wikisource",
+    "wikiversity": "Wikiversity",
+    "wikivoyage": "Wikivoyage",
+}
+
+
 @dataclass(frozen=True)
 class GeneratorContext:
     user_agent: str
+    # The directory of the statistics snapshot.
+    cache_dir: Path
 
 
-def fetch_statistic_for_wikis(wikis: list[dict], statistic: str, user_agent: str) -> list[dict]:
-    """Get one siteinfo statistic for each wiki.
+@dataclass(frozen=True)
+class WikipediaStatisticCategory:
+    """A game that sorts Wikipedias by one siteinfo statistic."""
 
-    Return copies of the wikis with the statistic in "value". Leave out the
-    wikis where the request fails. The requests are sent one after the
-    other, because parallel requests to many wikis get rate limited.
-    """
-    wikis_with_values = []
-    for wiki in wikis:
-        try:
-            value = wiki_api.fetch_site_statistics(wiki["url"], user_agent)[statistic]
-        except (wiki_api.WikiApiError, KeyError) as error:
-            logger.warning("Could not get %s for %s: %s", statistic, wiki["dbname"], error)
-            continue
-        wikis_with_values.append({**wiki, "value": value})
-    if len(wikis) - len(wikis_with_values) > len(wikis) * MAX_FAILED_REQUEST_SHARE:
-        raise wiki_api.WikiApiError(f"Too many requests for '{statistic}' failed.")
-    return wikis_with_values
+    # The key in the siteinfo statistics, for example "articles". See
+    # https://www.mediawiki.org/wiki/API:Siteinfo#statistics
+    statistic: str
+    title: str
+    top_label: str
+    bottom_label: str
+    unit: str
+    # Choose only from this number of the largest Wikipedias, by the
+    # statistic. Most Wikipedias are small, and players do not know them.
+    max_rank: int = 100
 
 
 def sample_across_range(rng: random.Random, ranked_entries: list[dict]) -> list[dict]:
@@ -75,31 +77,39 @@ def sample_across_range(rng: random.Random, ranked_entries: list[dict]) -> list[
     ]
 
 
-def generate_wikipedias_by_article_count(
-    rng: random.Random, context: GeneratorContext, date: datetime.date
+def generate_wikipedias_by_statistic(
+    category: WikipediaStatisticCategory,
+    rng: random.Random,
+    context: GeneratorContext,
+    date: datetime.date,
 ) -> dict:
-    """Sort six Wikipedias by their number of articles.
+    """Sort six Wikipedias by a siteinfo statistic.
 
-    The generator gets the article count of all open Wikipedias and ranks
-    them. Then it chooses one Wikipedia from each sixth of the
-    MAX_WIKIPEDIA_RANK largest ones.
+    The generator ranks all open Wikipedias by the statistic in the snapshot.
+    Then it chooses one Wikipedia from each sixth of the category.max_rank
+    largest ones.
     """
-    open_wikipedias = wiki_api.fetch_open_wikis("wiki", context.user_agent)
+    snapshot = site_statistics.get_snapshot(context.user_agent, context.cache_dir, date)
     ranked_wikipedias = sorted(
-        fetch_statistic_for_wikis(open_wikipedias, "articles", context.user_agent),
+        (
+            {**wiki, "value": wiki["statistics"][category.statistic]}
+            for wiki in snapshot["wikis"]
+            if wiki["project"] == "wiki" and category.statistic in wiki["statistics"]
+        ),
         key=lambda wiki: (wiki["value"], wiki["dbname"]),
     )
-    largest_wikipedias = ranked_wikipedias[-MAX_WIKIPEDIA_RANK:]
+    largest_wikipedias = ranked_wikipedias[-category.max_rank:]
     for _ in range(MAX_SAMPLE_ATTEMPTS):
         chosen_wikis = sample_across_range(rng, largest_wikipedias)
         if len({wiki["value"] for wiki in chosen_wikis}) < ITEMS_PER_GAME:
             continue
         return {
-            "title": "Sort these Wikipedias by their number of articles",
-            "top_label": "Most articles",
-            "bottom_label": "Fewest articles",
-            "unit": "articles",
+            "title": category.title,
+            "top_label": category.top_label,
+            "bottom_label": category.bottom_label,
+            "unit": category.unit,
             "order": "descending",
+            "as_of": snapshot["date"],
             "items": [
                 {
                     "label": f"{wiki['language_name']} Wikipedia",
@@ -109,21 +119,126 @@ def generate_wikipedias_by_article_count(
                 for wiki in chosen_wikis
             ],
         }
-    raise RuntimeError("Could not find wikis with different article counts.")
+    raise RuntimeError(f"Could not find wikis with different values of '{category.statistic}'.")
 
+
+def choose_projects_with_known_order(rng: random.Random, dated_wikis: list[dict]) -> list[dict] | None:
+    """Choose ITEMS_PER_GAME wikis whose creation dates do not overlap.
+
+    Return None if the attempts do not find such wikis.
+    """
+    for _ in range(MAX_SAMPLE_ATTEMPTS):
+        chosen_wikis = rng.sample(dated_wikis, ITEMS_PER_GAME)
+        if not any(
+            creation_dates.dates_overlap(first_wiki["created"], second_wiki["created"])
+            for index, first_wiki in enumerate(chosen_wikis)
+            for second_wiki in chosen_wikis[index + 1 :]
+        ):
+            return chosen_wikis
+    return None
+
+
+def generate_projects_by_creation_date(
+    rng: random.Random, context: GeneratorContext, date: datetime.date
+) -> dict:
+    """Sort the Wikimedia projects of one language by the date when they started.
+
+    The generator chooses a language that has at least ITEMS_PER_GAME open
+    wikis with a creation date, and then chooses ITEMS_PER_GAME of them.
+    """
+    snapshot = site_statistics.get_snapshot(context.user_agent, context.cache_dir, date)
+    dated_wikis_by_language: dict[str, list[dict]] = {}
+    for wiki in snapshot["wikis"]:
+        if wiki.get("created") and wiki["project"] in PROJECT_NAMES:
+            dated_wikis_by_language.setdefault(wiki["lang"], []).append(wiki)
+    playable_languages = sorted(
+        language
+        for language, dated_wikis in dated_wikis_by_language.items()
+        if len(dated_wikis) >= ITEMS_PER_GAME
+    )
+    rng.shuffle(playable_languages)
+    for language in playable_languages:
+        dated_wikis = sorted(dated_wikis_by_language[language], key=lambda wiki: wiki["dbname"])
+        chosen_wikis = choose_projects_with_known_order(rng, dated_wikis)
+        if chosen_wikis is None:
+            continue
+        language_name = chosen_wikis[0]["language_name"]
+        return {
+            "title": f"Sort these {language_name} Wikimedia projects by when they started",
+            "top_label": "Oldest",
+            "bottom_label": "Newest",
+            "order": "ascending",
+            "items": [
+                {
+                    "label": f"{language_name} {PROJECT_NAMES[wiki['project']]}",
+                    # The day number of the date. Dates with less precision
+                    # use their first day, which is correct because the
+                    # chosen dates do not overlap.
+                    "value": datetime.date.fromisoformat(wiki["created"]["date"]).toordinal(),
+                    "display": creation_dates.format_creation_date(wiki["created"]),
+                    "url": wiki["url"],
+                }
+                for wiki in chosen_wikis
+            ],
+        }
+    raise RuntimeError("No language has enough projects with known creation dates.")
+
+
+WIKIPEDIA_ARTICLES_CATEGORY = WikipediaStatisticCategory(
+    statistic="articles",
+    title="Sort these Wikipedias by their number of articles",
+    top_label="Most articles",
+    bottom_label="Fewest articles",
+    unit="articles",
+)
+
+# MediaWiki counts a registered user as active if the user did an action
+# (for example an edit) in the last 30 days. This is the number on
+# Special:Statistics.
+WIKIPEDIA_ACTIVE_USERS_CATEGORY = WikipediaStatisticCategory(
+    statistic="activeusers",
+    title="Sort these Wikipedias by their number of active users",
+    top_label="Most active users",
+    bottom_label="Fewest active users",
+    unit="active users",
+)
+
+WIKIPEDIA_ADMINS_CATEGORY = WikipediaStatisticCategory(
+    statistic="admins",
+    title="Sort these Wikipedias by their number of administrators",
+    top_label="Most admins",
+    bottom_label="Fewest admins",
+    unit="admins",
+    # Below about rank 50, many Wikipedias have the same small number of admins.
+    max_rank=50,
+)
 
 GAME_GENERATORS: dict[str, Callable[[random.Random, GeneratorContext, datetime.date], dict]] = {
-    "wikipedias-by-article-count": generate_wikipedias_by_article_count,
+    "wikipedias-by-article-count": partial(
+        generate_wikipedias_by_statistic, WIKIPEDIA_ARTICLES_CATEGORY
+    ),
+    "wikipedias-by-active-users": partial(
+        generate_wikipedias_by_statistic, WIKIPEDIA_ACTIVE_USERS_CATEGORY
+    ),
+    "wikipedias-by-admins": partial(generate_wikipedias_by_statistic, WIKIPEDIA_ADMINS_CATEGORY),
+    "projects-by-creation-date": generate_projects_by_creation_date,
 }
 
 
-def generate_game(date: datetime.date, context: GeneratorContext) -> Game:
+def generate_game(
+    date: datetime.date,
+    context: GeneratorContext,
+    generator_name: str | None = None,
+    seed: str | None = None,
+) -> Game:
     """Generate the game for a date.
 
     The date is the seed for the choice of category and items. The values
-    come live from the wikis.
+    come live from the wikis. If generator_name is given, use that category.
+    If seed is given, use it in place of the date, to get a different game.
     """
-    rng = random.Random(f"sortable-generator-{date.isoformat()}")
-    generator_name = rng.choice(sorted(GAME_GENERATORS))
+    rng = random.Random(seed or f"sortable-generator-{date.isoformat()}")
+    seeded_generator_name = rng.choice(sorted(GAME_GENERATORS))
+    generator_name = generator_name or seeded_generator_name
     definition = GAME_GENERATORS[generator_name](rng, context, date)
     return build_game(definition, date, source=f"generated:{generator_name}")

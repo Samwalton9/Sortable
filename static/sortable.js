@@ -41,7 +41,8 @@
 		lastGuessOrder: null,
 		solved: false,
 		revealedItems: null,
-		unit: ''
+		unit: '',
+		asOf: ''
 	};
 
 	function loadState() {
@@ -368,6 +369,12 @@
 		resultMessageElement.textContent = guessCount === 1 ?
 			'Amazing! You sorted them in your first guess.' :
 			'Well done! You sorted them in ' + guessCount + ' guesses.';
+		if ( gameState.asOf ) {
+			const asOfText = new Date( gameState.asOf ).toLocaleDateString( 'en-GB', {
+				day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'
+			} );
+			resultMessageElement.textContent += ' Statistics as of ' + asOfText + '.';
+		}
 		shareTextElement.value = buildShareText();
 		resultElement.hidden = false;
 	}
@@ -430,6 +437,7 @@
 			gameState.solved = true;
 			gameState.revealedItems = guessResult.items;
 			gameState.unit = guessResult.unit || '';
+			gameState.asOf = guessResult.asOf || '';
 			statusElement.textContent = 'All items are in the correct order.';
 		} else {
 			const correctCount = guessResult.correct.filter( Boolean ).length;

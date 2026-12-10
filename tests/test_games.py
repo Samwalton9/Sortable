@@ -53,6 +53,10 @@ class BuildGameTest(unittest.TestCase):
         with self.assertRaises(GameDefinitionError):
             build_game(definition, TEST_DATE, source="test")
 
+    def test_rejects_invalid_as_of_date(self):
+        with self.assertRaises(GameDefinitionError):
+            build_game(make_definition(as_of="last week"), TEST_DATE, source="test")
+
     def test_rejects_unknown_order(self):
         with self.assertRaises(GameDefinitionError):
             build_game(make_definition(order="sideways"), TEST_DATE, source="test")

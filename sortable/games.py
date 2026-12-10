@@ -35,6 +35,8 @@ class Game:
     source: str
     unit: str = ""
     sort_direction: str = "descending"
+    # The date of the values (YYYY-MM-DD), or an empty string.
+    as_of: str = ""
 
     def to_json(self) -> dict:
         return {
@@ -44,6 +46,7 @@ class Game:
             "bottom_label": self.bottom_label,
             "unit": self.unit,
             "order": self.sort_direction,
+            "as_of": self.as_of,
             "source": self.source,
             "items": self.items,
         }
@@ -113,6 +116,12 @@ def build_game(definition: dict, date: datetime.date, source: str) -> Game:
         raise GameDefinitionError(
             f"'order' must be one of {', '.join(SORT_DIRECTIONS)}, not '{sort_direction}'."
         )
+    as_of = str(definition.get("as_of") or "")
+    if as_of:
+        try:
+            datetime.date.fromisoformat(as_of)
+        except ValueError as error:
+            raise GameDefinitionError(f"'as_of' must be a date in YYYY-MM-DD format, not '{as_of}'.") from error
     raw_items = definition["items"]
     if len(raw_items) != ITEMS_PER_GAME:
         raise GameDefinitionError(
@@ -150,6 +159,7 @@ def build_game(definition: dict, date: datetime.date, source: str) -> Game:
         items=game_items,
         source=source,
         sort_direction=sort_direction,
+        as_of=as_of,
     )
 
 

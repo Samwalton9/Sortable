@@ -31,6 +31,7 @@ directory.
 | `bottom_label` | yes | The label below the list, for example "Fewest admins", "Smallest" or "Newest". |
 | `order` | no | `descending` (default): the item with the highest value goes at the top. `ascending`: the item with the lowest value goes at the top. Use `ascending` for things like "Earliest first". |
 | `unit` | no | Shown after each value when the game is solved, for example "admins". |
+| `as_of` | no | The date of the values, in `YYYY-MM-DD` format. When the game is solved, the page shows "Statistics as of" this date. |
 | `items` | yes | Exactly 6 items. The order in the file does not matter. |
 
 Each item has these keys:

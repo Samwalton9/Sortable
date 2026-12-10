@@ -17,15 +17,30 @@ day again in that browser.
    [games/README.md](games/README.md) for the format and where to put the
    files.
 2. If not, Sortable generates a game from one of the categories in
-   `sortable/generators.py`. The date is the seed, and the numbers come live
-   from the wikis. To spread the items over the full range, the generator
-   gets the values of all candidates (for example, the article count of
-   every open Wikipedia), ranks them, and chooses one from each sixth of the
-   ranking. For Wikipedias, only the 100 largest are candidates
-   (`MAX_WIKIPEDIA_RANK`), so that players know them. This takes 2 to 4 minutes, because of the API rate limits. The
-   scheduled job (or else the first request of the day) generates the game
-   and saves it in `cache/YYYY-MM-DD.json`. All players then get the same
-   numbers.
+   `sortable/generators.py`. The date is the seed. To spread the items over
+   the full range, the generator ranks all candidates (for example, every
+   open Wikipedia by article count) and chooses one from each sixth of the
+   ranking. For Wikipedias, only the largest are candidates, so that players
+   know them: the 100 largest by default, and the 50 with the most admins
+   for the admins category (`max_rank` of each category). The scheduled job (or
+   else the first request of the day) generates the game and saves it in
+   `cache/YYYY-MM-DD.json`. All players then get the same numbers.
+
+The values come from a snapshot of the
+[siteinfo statistics](https://www.mediawiki.org/wiki/API:Siteinfo#statistics)
+of all open language wikis, in `cache/site-statistics.json`. The snapshot
+keeps only the statistics that the categories use (`SNAPSHOT_STATISTICS` in
+`sortable/site_statistics.py`). It also has the date when each wiki started, for the
+category that sorts the projects of one language. That date comes from the
+Wikidata inception date (P571) of the wiki, or else from the oldest log entry
+of the wiki if that entry can be trusted. See `sortable/creation_dates.py` for
+the rules. A language is playable when 6 of its projects have a date, so a
+new inception date on Wikidata can make more languages playable. When the snapshot
+is 7 days old, the next generated game makes a new one first. This sends one
+request to each of about 800 wikis, and one more to each wiki without a
+Wikidata date, so it takes about 10 minutes, because of the API
+rate limits. With a snapshot, a game generates immediately. When a game is
+solved, the page shows the date of the snapshot.
 
 The answers stay on the server. The page gets the items without their values,
 and `POST /api/guess` tells the client which positions are correct.
@@ -40,6 +55,13 @@ venv/bin/flask --app app run --debug
 
 Open http://127.0.0.1:5000/. In debug mode, `?date=YYYY-MM-DD` shows the game
 for another date.
+
+If there is no statistics snapshot yet, the first generated game makes one,
+which takes some minutes. To make or update the snapshot before you start:
+
+```
+venv/bin/flask --app app refresh-statistics
+```
 
 Other commands:
 

@@ -52,6 +52,8 @@ MAX_RETRY_DELAY_SECONDS = 120
 
 META_API_URL = "https://meta.wikimedia.org/w/api.php"
 
+WIKIDATA_QUERY_URL = "https://query.wikidata.org/sparql"
+
 # The library part of the User-Agent, for example "Python-urllib/3.13".
 FRAMEWORK_USER_AGENT = f"Python-urllib/{sys.version_info.major}.{sys.version_info.minor}"
 
@@ -126,6 +128,29 @@ def api_get(api_url: str, params: dict, user_agent: str) -> dict:
     return response_json
 
 
+def sparql_query(query: str, user_agent: str) -> list[dict]:
+    """Send a SPARQL query to the Wikidata Query Service and return the result rows."""
+    request = urllib.request.Request(
+        f"{WIKIDATA_QUERY_URL}?{urllib.parse.urlencode({'query': query})}",
+        headers={
+            "User-Agent": f"{user_agent} {FRAMEWORK_USER_AGENT}",
+            "Accept": "application/sparql-results+json",
+            "Accept-Encoding": "gzip",
+        },
+    )
+    for retry_count in range(MAX_RETRIES + 1):
+        try:
+            return send_request(request)["results"]["bindings"]
+        except RetryableApiError as error:
+            delay_seconds = retry_delay(error.retry_after_header, retry_count)
+            if retry_count == MAX_RETRIES or delay_seconds > MAX_RETRY_DELAY_SECONDS:
+                raise WikiApiError(f"Wikidata query failed: {error}") from error
+            time.sleep(delay_seconds)
+        except (OSError, ValueError, KeyError) as error:
+            raise WikiApiError(f"Wikidata query failed: {error}") from error
+    raise WikiApiError("Wikidata query failed.")
+
+
 def retry_delay(retry_after_header: str | None, retry_count: int) -> float:
     """Return the number of seconds to wait before the next retry.
 
@@ -137,12 +162,12 @@ def retry_delay(retry_after_header: str | None, retry_count: int) -> float:
         return DEFAULT_RETRY_DELAY_SECONDS * 2**retry_count
 
 
-def fetch_open_wikis(project_code: str, user_agent: str) -> list[dict]:
-    """Return the open wikis of one project family from the site matrix.
+def fetch_open_wikis(user_agent: str) -> list[dict]:
+    """Return the open language wikis from the site matrix.
 
-    The project code is the site matrix code, for example "wiki" for
-    Wikipedia or "wiktionary" for Wiktionary. Each wiki is a dict with the
-    keys "dbname", "url", "lang" and "language_name".
+    Each wiki is a dict with the keys "dbname", "url", "lang",
+    "language_name" and "project". The project is the site matrix code, for
+    example "wiki" for Wikipedia or "wiktionary" for Wiktionary.
     """
     sitematrix = api_get(
         META_API_URL,
@@ -161,7 +186,7 @@ def fetch_open_wikis(project_code: str, user_agent: str) -> list[dict]:
         if key == "count":
             continue
         for site in language.get("site", []):
-            if site["code"] != project_code or site.get("closed"):
+            if site.get("closed"):
                 continue
             open_wikis.append(
                 {
@@ -169,9 +194,27 @@ def fetch_open_wikis(project_code: str, user_agent: str) -> list[dict]:
                     "url": site["url"],
                     "lang": language["code"],
                     "language_name": language.get("localname", language["code"]),
+                    "project": site["code"],
                 }
             )
     return sorted(open_wikis, key=lambda wiki: wiki["dbname"])
+
+
+def fetch_first_log_event(wiki_url: str, user_agent: str) -> dict | None:
+    """Return the oldest log entry of a wiki (with "timestamp" and "type"), or None."""
+    response_json = api_get(
+        f"{wiki_url}/w/api.php",
+        {
+            "action": "query",
+            "list": "logevents",
+            "ledir": "newer",
+            "lelimit": "1",
+            "leprop": "timestamp|type",
+        },
+        user_agent,
+    )
+    log_events = response_json["query"]["logevents"]
+    return log_events[0] if log_events else None
 
 
 def fetch_site_statistics(wiki_url: str, user_agent: str) -> dict:
