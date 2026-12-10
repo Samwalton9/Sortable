@@ -135,7 +135,7 @@ become sortable
 toolforge envvars create SORTABLE_FIRST_GAME_DATE 2026-12-10   # optional
 curl https://raw.githubusercontent.com/Samwalton9/Sortable/main/toolforge.yaml | toolforge config create
 toolforge deploy create
-toolforge jobs run --wait --image tool-sortable/tool-sortable:latest --mount=all --command generate-game first-game
+toolforge jobs run --wait --image tool-sortable/web:latest --mount=all --command generate-game first-game
 ```
 
 The last command generates today's game, so that the first player does not

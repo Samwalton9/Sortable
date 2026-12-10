@@ -54,7 +54,7 @@ flask --app app check-games
 On Toolforge, as the tool:
 
 ```
-toolforge jobs run --wait --image tool-sortable/tool-sortable:latest --mount=all --command "flask --app app check-games" check-games
+toolforge jobs run --wait --image tool-sortable/web:latest --mount=all --command "flask --app app check-games" check-games
 toolforge jobs logs check-games
 ```
 
