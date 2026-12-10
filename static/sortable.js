@@ -377,6 +377,8 @@
 			resultMessageElement.textContent += ' Statistics as of ' + asOfText + '.';
 		}
 		shareTextElement.value = buildShareText();
+		// Make the box as tall as the text, so that it has no empty space.
+		shareTextElement.rows = shareTextElement.value.split( '\n' ).length;
 		resultElement.hidden = false;
 	}
 
