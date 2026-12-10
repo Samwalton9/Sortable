@@ -174,3 +174,8 @@ see `static/codex/LICENSE`). `codex-design-tokens.css` is made from the light
 and dark theme mixins in `resources/lib/codex-design-tokens`. Dark mode
 follows the setting of the operating system or browser. The page loads no
 files from other sites.
+
+## License
+
+Sortable is under the [MIT License](LICENSE). The Codex files in
+`static/codex/` keep their own license (GPL-2.0-or-later).
