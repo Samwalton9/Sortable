@@ -98,6 +98,14 @@ class GameTest(unittest.TestCase):
         guessed_item_ids[0], guessed_item_ids[1] = guessed_item_ids[1], guessed_item_ids[0]
         self.assertEqual(self.game.check_guess(guessed_item_ids), [False, False] + [True] * 4)
 
+    def test_fingerprint_changes_with_the_game(self):
+        other_definition = make_definition()
+        other_definition["items"][0]["label"] = "Other item"
+        other_game = build_game(other_definition, TEST_DATE, source="test")
+        same_game = build_game(make_definition(), TEST_DATE, source="test")
+        self.assertEqual(self.game.fingerprint(), same_game.fingerprint())
+        self.assertNotEqual(self.game.fingerprint(), other_game.fingerprint())
+
     def test_rejects_invalid_guess(self):
         for guessed_item_ids in ([0, 1, 2], [0, 0, 1, 2, 3, 4], [0, 1, 2, 3, 4, 9]):
             with self.assertRaises(ValueError):
@@ -152,6 +160,28 @@ class GameStoreTest(unittest.TestCase):
         later_game = build_game(make_definition(title="Later"), TEST_DATE, source="generated:test")
         self.assertEqual(store.save_cached_game(later_game), first_game)
         self.assertEqual(list(self.cache_dir.glob("*.tmp")), [])
+
+    def test_replace_saved_game(self):
+        store = self.make_store()
+        store.save_cached_game(self.generate_game(TEST_DATE))
+        later_game = build_game(make_definition(title="Later"), TEST_DATE, source="generated:test")
+        self.assertEqual(store.save_cached_game(later_game, replace=True), later_game)
+        self.assertEqual(store.load_cached_game(TEST_DATE).title, "Later")
+        self.assertEqual(list(self.cache_dir.glob("*.tmp")), [])
+
+    def test_save_and_load_practice_game(self):
+        store = self.make_store()
+        practice_game = build_game(make_definition(title="Practice"), TEST_DATE, source="generated:test")
+        practice_game_id = store.save_practice_game(practice_game)
+        self.assertEqual(store.load_practice_game(practice_game_id), practice_game)
+        # A practice game is not a daily game.
+        self.assertIsNone(store.find_existing_game(TEST_DATE))
+
+    def test_rejects_invalid_practice_game_id(self):
+        store = self.make_store()
+        for practice_game_id in ("../games/2026-12-10", "ABCDEF123456", ""):
+            with self.assertRaises(ValueError):
+                store.load_practice_game(practice_game_id)
 
     def test_find_existing_game_does_not_generate(self):
         self.assertIsNone(self.make_store().find_existing_game(TEST_DATE))

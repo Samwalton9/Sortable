@@ -15,7 +15,8 @@
 	};
 
 	const config = JSON.parse( document.getElementById( 'sortable-config' ).textContent );
-	const storageKey = 'sortable-game-' + config.date;
+	// The key has the game id too, so that progress for a changed game is not used.
+	const storageKey = 'sortable-game-' + config.date + '-' + config.gameId;
 
 	const listElement = document.getElementById( 'sortable-list' );
 	const submitButton = document.getElementById( 'sortable-submit' );
@@ -405,7 +406,11 @@
 			const response = await fetch( config.guessUrl, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify( { date: config.date, order: gameState.order } )
+				body: JSON.stringify( {
+					date: config.date,
+					order: gameState.order,
+					practiceId: config.practiceId
+				} )
 			} );
 			const guessResult = await response.json();
 			if ( !response.ok ) {

@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import datetime
 import fcntl
+import hashlib
 import json
 import os
 import random
+import re
+import secrets
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,6 +17,9 @@ from pathlib import Path
 ITEMS_PER_GAME = 6
 
 SORT_DIRECTIONS = ("descending", "ascending")
+
+# The id of a practice game: 12 lowercase hexadecimal characters.
+PRACTICE_GAME_ID_PATTERN = re.compile(r"[0-9a-f]{12}")
 
 
 class GameDefinitionError(ValueError):
@@ -51,13 +57,24 @@ class Game:
             "items": self.items,
         }
 
+    def fingerprint(self) -> str:
+        """Return a short hash of the question and the items.
+
+        The client keeps the progress of a player for each date and
+        fingerprint. If the game for a date changes, the old progress is
+        not used.
+        """
+        game_content = [self.title] + [[item["label"], item["value"]] for item in self.items]
+        return hashlib.sha256(json.dumps(game_content).encode()).hexdigest()[:12]
+
     def start_order(self) -> list[int]:
         """Return the shuffled start order as a list of indexes into the items.
 
-        The shuffle uses the date as the seed, so all players get the same
-        start order. No item starts in its correct position.
+        The shuffle uses the date and the fingerprint as the seed, so all
+        players get the same start order. No item starts in its correct
+        position.
         """
-        rng = random.Random(f"sortable-start-order-{self.date.isoformat()}")
+        rng = random.Random(f"sortable-start-order-{self.date.isoformat()}-{self.fingerprint()}")
         item_indexes = list(range(len(self.items)))
         while True:
             rng.shuffle(item_indexes)
@@ -199,9 +216,10 @@ class GameStore:
             stored_game = json.load(game_file)
         return build_game(stored_game, date, source=stored_game["source"])
 
-    def save_cached_game(self, game: Game) -> Game:
+    def save_cached_game(self, game: Game, replace: bool = False) -> Game:
         """Save a generated game, unless a different process saved one first.
 
+        If replace is true, replace the saved game for the date.
         Return the game that is in the cache after the save.
         """
         self.cache_dir.mkdir(parents=True, exist_ok=True)
@@ -210,12 +228,16 @@ class GameStore:
         try:
             with os.fdopen(file_descriptor, "w", encoding="utf-8") as temp_file:
                 json.dump(game.to_json(), temp_file, indent="\t", ensure_ascii=False)
+            if replace:
+                os.replace(temp_path, path)
+                return game
             # A hard link fails if the file exists. Thus the first saved game wins.
             os.link(temp_path, path)
         except FileExistsError:
             return self.load_cached_game(game.date)
         finally:
-            os.unlink(temp_path)
+            if os.path.exists(temp_path):
+                os.unlink(temp_path)
         return game
 
     def get_game(self, date: datetime.date) -> Game:
@@ -236,6 +258,35 @@ class GameStore:
                 )
             finally:
                 fcntl.flock(lock_file, fcntl.LOCK_UN)
+
+    def practice_game_path(self, practice_game_id: str) -> Path:
+        if not PRACTICE_GAME_ID_PATTERN.fullmatch(practice_game_id):
+            raise ValueError(f"'{practice_game_id}' is not a practice game id.")
+        return self.cache_dir / "practice" / f"{practice_game_id}.json"
+
+    def save_practice_game(self, game: Game) -> str:
+        """Save a game to prototype locally, and return its id.
+
+        Practice games are separate from the daily games.
+        """
+        practice_game_id = secrets.token_hex(6)
+        path = self.practice_game_path(practice_game_id)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("w", encoding="utf-8") as game_file:
+            json.dump(game.to_json(), game_file, indent="\t", ensure_ascii=False)
+        return practice_game_id
+
+    def load_practice_game(self, practice_game_id: str) -> Game | None:
+        path = self.practice_game_path(practice_game_id)
+        if not path.exists():
+            return None
+        with path.open(encoding="utf-8") as game_file:
+            stored_game = json.load(game_file)
+        return build_game(
+            stored_game,
+            datetime.date.fromisoformat(stored_game["date"]),
+            source=stored_game["source"],
+        )
 
     def find_existing_game(self, date: datetime.date) -> Game | None:
         """Return the game for a date only if it exists. Do not generate it."""

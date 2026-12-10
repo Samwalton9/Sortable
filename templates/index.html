@@ -3,8 +3,12 @@
 {% block content %}
 <section class="sortable-game" aria-labelledby="sortable-game-title">
 	<p class="sortable-game__meta">
+		{% if practice_game_id %}
+		<span>Practice game · <a href="{{ url_for('index') }}">Back to today's game</a></span>
+		{% else %}
 		<span>#{{ game_config.number }}</span>
 		<span>{{ game_config.date }}</span>
+		{% endif %}
 	</p>
 	<h2 id="sortable-game-title" class="sortable-game__title">{{ game.title }}</h2>
 	<p class="sortable-game__help">
@@ -59,8 +63,40 @@
 	</noscript>
 </section>
 
+{% if practice_categories %}
+<section class="sortable-practice" aria-labelledby="sortable-practice-title">
+	<h2 id="sortable-practice-title" class="sortable-practice__title">Prototype a category</h2>
+	<p class="sortable-practice__help">
+		Only in debug mode. Each button starts a new game with a random selection.
+		If there is no statistics snapshot yet, the first game makes one, which
+		takes some minutes.
+	</p>
+	<form id="sortable-practice-form" class="sortable-practice__buttons" method="post" action="{{ url_for('new_practice_game') }}">
+		{% for category in practice_categories %}
+		<button type="submit" name="category" value="{{ category }}" class="cdx-button">{{ category }}</button>
+		{% endfor %}
+	</form>
+	<p id="sortable-practice-status" class="sortable-practice__help" role="status"></p>
+</section>
+{% endif %}
 {% endblock %}
 {% block scripts %}
 <script id="sortable-config" type="application/json">{{ game_config | tojson }}</script>
 <script src="{{ url_for('static', filename='sortable.js') }}"></script>
+{% if practice_categories %}
+<script>
+	// Show that the server is working, because a new game can take some minutes.
+	document.getElementById( 'sortable-practice-form' ).addEventListener( 'submit', ( event ) => {
+		const formElement = event.currentTarget;
+		document.getElementById( 'sortable-practice-status' ).textContent =
+			'Generating ' + event.submitter.value + '…';
+		// Disable the buttons after the browser reads the form data.
+		setTimeout( () => {
+			formElement.querySelectorAll( 'button' ).forEach( ( button ) => {
+				button.disabled = true;
+			} );
+		} );
+	} );
+</script>
+{% endif %}
 {% endblock %}

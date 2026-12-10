@@ -56,12 +56,26 @@ venv/bin/flask --app app run --debug
 Open http://127.0.0.1:5000/. In debug mode, `?date=YYYY-MM-DD` shows the game
 for another date.
 
-If there is no statistics snapshot yet, the first generated game makes one,
-which takes some minutes. To make or update the snapshot before you start:
+To prototype a category, use the "Prototype a category" panel at the bottom
+of the page. It is only there in debug mode. Each button generates a new game
+of that category with a random selection, separate from the daily games. If
+there is no statistics snapshot yet, the first game makes one, which takes
+some minutes. To make or update the snapshot before you start:
 
 ```
 venv/bin/flask --app app refresh-statistics
 ```
+
+To play a game of one category for a date from the command line, generate it,
+then open that date:
+
+```
+venv/bin/flask --app app generate --date 2026-12-25 --category wikipedias-by-active-users --replace
+```
+
+Then open http://127.0.0.1:5000/?date=2026-12-25. `--replace` replaces a game
+that is already saved for the date. `flask --app app generate --help` lists the
+categories.
 
 Other commands:
 

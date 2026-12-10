@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import datetime
 import os
+import secrets
 from pathlib import Path
 
 import click
-from flask import Flask, abort, jsonify, render_template, request, url_for
+from flask import Flask, abort, jsonify, redirect, render_template, request, url_for
 
 from sortable import generators, site_statistics
 from sortable.games import GameDefinitionError, GameStore
@@ -46,8 +47,8 @@ def generator_context() -> generators.GeneratorContext:
     )
 
 
-def generate_game(date: datetime.date):
-    return generators.generate_game(date, generator_context())
+def generate_game(date: datetime.date, generator_name: str | None = None):
+    return generators.generate_game(date, generator_context(), generator_name)
 
 
 game_store = GameStore(
@@ -80,23 +81,63 @@ def requested_date() -> datetime.date:
     return today_utc()
 
 
+def load_practice_game_or_404(practice_game_id: str):
+    """Return a practice game. Practice games exist only in debug mode."""
+    if not app.debug:
+        abort(404)
+    try:
+        game = game_store.load_practice_game(practice_game_id)
+    except ValueError:
+        abort(404)
+    if game is None:
+        abort(404)
+    return game
+
+
 @app.route("/")
 def index():
-    date = requested_date()
-    try:
-        game = game_store.get_game(date)
-    except Exception:
-        app.logger.exception("Could not get the game for %s", date)
-        return render_template("error.html"), 503
+    practice_game_id = request.args.get("practice")
+    if practice_game_id:
+        game = load_practice_game_or_404(practice_game_id)
+        date = game.date
+    else:
+        date = requested_date()
+        try:
+            game = game_store.get_game(date)
+        except Exception:
+            app.logger.exception("Could not get the game for %s", date)
+            return render_template("error.html"), 503
 
     game_config = {
         "date": date.isoformat(),
+        "gameId": game.fingerprint(),
         "number": game_number(date),
         "items": game.public_items(),
         "guessUrl": url_for("check_guess"),
         "shareUrl": app.config["PUBLIC_URL"] or request.url_root,
+        "practiceId": practice_game_id,
     }
-    return render_template("index.html", game=game, game_config=game_config)
+    return render_template(
+        "index.html",
+        game=game,
+        game_config=game_config,
+        practice_game_id=practice_game_id,
+        practice_categories=sorted(generators.GAME_GENERATORS) if app.debug else [],
+    )
+
+
+@app.route("/debug/new-game", methods=["POST"])
+def new_practice_game():
+    """Generate a new game of one category, to prototype it locally."""
+    if not app.debug:
+        abort(404)
+    generator_name = request.form.get("category")
+    if generator_name not in generators.GAME_GENERATORS:
+        abort(400)
+    game = generators.generate_game(
+        today_utc(), generator_context(), generator_name, seed=secrets.token_hex(8)
+    )
+    return redirect(url_for("index", practice=game_store.save_practice_game(game)))
 
 
 @app.route("/api/guess", methods=["POST"])
@@ -110,10 +151,13 @@ def check_guess():
     except (KeyError, TypeError, ValueError):
         return jsonify(error="The request needs a 'date' and an 'order'."), 400
 
+    if request_json.get("practiceId"):
+        game = load_practice_game_or_404(str(request_json["practiceId"]))
     # Do not give answers for future games.
-    if date > today_utc() and not app.debug:
+    elif date > today_utc() and not app.debug:
         return jsonify(error="This game is not available yet."), 404
-    game = game_store.find_existing_game(date)
+    else:
+        game = game_store.find_existing_game(date)
     if game is None:
         return jsonify(error="There is no game for this date."), 404
 
@@ -145,13 +189,32 @@ def set_response_headers(response):
 
 @app.cli.command("generate")
 @click.option("--date", "date_text", help="Date in YYYY-MM-DD format. Default: today (UTC).")
-def generate_command(date_text: str | None):
-    """Get or generate the game for a date, and save it in the cache."""
+@click.option(
+    "--category",
+    type=click.Choice(sorted(generators.GAME_GENERATORS)),
+    help="Generate a game of this category. Default: the category for the date.",
+)
+@click.option("--replace", is_flag=True, help="Replace the saved game for the date.")
+def generate_command(date_text: str | None, category: str | None, replace: bool):
+    """Get or generate the game for a date, and save it in the cache.
+
+    To play a game of one category locally, generate it for a date, then
+    open /?date=YYYY-MM-DD with the app in debug mode.
+    """
     date = datetime.date.fromisoformat(date_text) if date_text else today_utc()
-    game = game_store.get_game(date)
+    if game_store.load_manual_game(date):
+        click.echo(f"{date} has a manual game. The manual game replaces a generated game.")
+        game = game_store.load_manual_game(date)
+    elif category or replace:
+        if not replace and game_store.load_cached_game(date):
+            raise click.UsageError(f"{date} already has a saved game. Add --replace to replace it.")
+        game = game_store.save_cached_game(generate_game(date, category), replace=True)
+    else:
+        game = game_store.get_game(date)
     click.echo(f"{date} ({game.source}): {game.title}")
     for position, item in enumerate(game.items, start=1):
         click.echo(f"  {position}. {item['label']}: {item['display']}")
+    click.echo(f"Play it with the app in debug mode: /?date={date.isoformat()}")
 
 
 @app.cli.command("refresh-statistics")

@@ -322,3 +322,28 @@ a:visited {
 .sortable-game__actions [ hidden ] {
 	display: none;
 }
+
+.sortable-practice {
+	margin-top: 40px;
+	padding: 16px;
+	border: 1px dashed var( --border-color-base, #a2a9b1 );
+	border-radius: 2px;
+}
+
+.sortable-practice__title {
+	margin: 0 0 4px;
+	font-size: 1rem;
+}
+
+.sortable-practice__help {
+	margin: 0 0 12px;
+	color: var( --color-subtle, #54595d );
+	font-size: 0.875rem;
+}
+
+.sortable-practice__buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-bottom: 8px;
+}
