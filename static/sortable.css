@@ -1,0 +1,324 @@
+/*
+ * Sortable styles. The colours come from the Codex design tokens in
+ * codex/codex-design-tokens.css. The tokens change in dark mode.
+ */
+
+body {
+	margin: 0;
+	background-color: var( --background-color-base, #fff );
+	color: var( --color-base, #202122 );
+	font-family: -apple-system, 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Lato', 'Helvetica Neue', 'Arial', 'Noto Sans', sans-serif;
+	font-size: 1rem;
+	line-height: 1.5;
+}
+
+a {
+	color: var( --color-link, #36c );
+}
+
+a:visited {
+	color: var( --color-link--visited, #6a60b0 );
+}
+
+.sortable-header,
+.sortable-main,
+.sortable-footer {
+	box-sizing: border-box;
+	max-width: 40rem;
+	margin: 0 auto;
+	padding: 0 16px;
+}
+
+.sortable-header {
+	padding-top: 24px;
+	padding-bottom: 16px;
+	border-bottom: 1px solid var( --border-color-subtle, #c8ccd1 );
+	text-align: center;
+}
+
+.sortable-header__title {
+	margin: 0;
+	font-family: 'Linux Libertine', 'Georgia', 'Times', serif;
+	font-size: 2rem;
+	font-weight: normal;
+	line-height: 1.25;
+}
+
+.sortable-header__title a,
+.sortable-header__title a:visited {
+	color: var( --color-emphasized, #101418 );
+	text-decoration: none;
+}
+
+.sortable-header__tagline {
+	margin: 4px 0 0;
+	color: var( --color-subtle, #54595d );
+	font-size: 0.875rem;
+}
+
+.sortable-main {
+	padding-top: 24px;
+	padding-bottom: 24px;
+}
+
+.sortable-footer {
+	padding-bottom: 24px;
+	color: var( --color-subtle, #54595d );
+	font-size: 0.875rem;
+	text-align: center;
+}
+
+.sortable-game__meta {
+	display: flex;
+	justify-content: space-between;
+	margin: 0;
+	color: var( --color-subtle, #54595d );
+	font-size: 0.875rem;
+}
+
+.sortable-game__title {
+	margin: 4px 0 8px;
+	font-size: 1.25rem;
+	line-height: 1.4;
+}
+
+.sortable-game__help {
+	margin: 0 0 16px;
+	color: var( --color-subtle, #54595d );
+	font-size: 0.875rem;
+}
+
+.sortable-game__end-label {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin: 8px 0;
+	color: var( --color-subtle, #54595d );
+	font-size: 0.875rem;
+	font-weight: bold;
+}
+
+.sortable-game__end-label .cdx-icon {
+	color: inherit;
+}
+
+.sortable-list {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.sortable-item {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 56px;
+	padding: 4px 12px;
+	border: 1px solid var( --border-color-base, #a2a9b1 );
+	border-radius: 2px;
+	background-color: var( --background-color-base, #fff );
+	cursor: grab;
+	user-select: none;
+	transition: background-color 100ms, border-color 100ms, box-shadow 100ms, transform 150ms ease;
+}
+
+.sortable-item:focus {
+	outline: 0;
+}
+
+.sortable-item:focus-visible {
+	border-color: var( --border-color-progressive--focus, #36c );
+	box-shadow: inset 0 0 0 1px var( --box-shadow-color-progressive--focus, #36c );
+}
+
+.sortable-item:hover {
+	background-color: var( --background-color-interactive-subtle, #f8f9fa );
+}
+
+/* A touch on an item starts a drag. It must not scroll the page. */
+.sortable-list:not( .sortable-list--solved ) .sortable-item:not( .sortable-item--locked ) {
+	touch-action: none;
+}
+
+.sortable-item--dragging,
+.sortable-item--dragging:hover {
+	position: relative;
+	z-index: 1;
+	border-color: var( --border-color-progressive, #36c );
+	background-color: var( --background-color-progressive-subtle, #e8eeff );
+	box-shadow: 0 8px 20px rgba( 0, 0, 0, 0.3 );
+	cursor: grabbing;
+	/* The item follows the pointer directly, without a transition. */
+	transition: background-color 100ms, border-color 100ms, box-shadow 100ms;
+}
+
+.sortable-is-dragging,
+.sortable-is-dragging * {
+	cursor: grabbing;
+}
+
+.sortable-item--locked,
+.sortable-item--locked:hover {
+	border-color: var( --border-color-success, #099979 );
+	background-color: var( --background-color-success-subtle, #dff2eb );
+	cursor: default;
+}
+
+.sortable-item--just-locked {
+	animation: sortable-lock-in 400ms ease-out;
+}
+
+/* After a guess, an item in an incorrect position shakes and turns red.
+   Then the red fades out. */
+.sortable-item--just-incorrect {
+	animation: sortable-shake 400ms ease-in-out, sortable-incorrect-fade 3s ease-in;
+}
+
+@keyframes sortable-incorrect-fade {
+	0%,
+	30% {
+		border-color: var( --border-color-error, #f54739 );
+		background-color: var( --background-color-error-subtle, #ffe9e5 );
+	}
+
+	100% {
+		border-color: var( --border-color-base, #a2a9b1 );
+		background-color: var( --background-color-base, #fff );
+	}
+}
+
+@keyframes sortable-shake {
+	20%,
+	60% {
+		transform: translateX( -4px );
+	}
+
+	40%,
+	80% {
+		transform: translateX( 4px );
+	}
+}
+
+@keyframes sortable-lock-in {
+	50% {
+		transform: scale( 1.03 );
+	}
+}
+
+.sortable-visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset( 50% );
+	white-space: nowrap;
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+	.sortable-item,
+	.sortable-item--just-locked {
+		transition: none;
+		animation: none;
+	}
+
+	/* Keep the colour fade, because it does not move. */
+	.sortable-item--just-incorrect {
+		animation: sortable-incorrect-fade 3s ease-in;
+	}
+}
+
+.sortable-item__handle {
+	display: flex;
+	align-items: center;
+	align-self: stretch;
+	padding: 0 4px;
+}
+
+.sortable-item__handle .cdx-icon {
+	color: var( --color-subtle, #54595d );
+}
+
+.sortable-item--locked .sortable-item__handle .cdx-icon {
+	color: var( --color-success, #177860 );
+}
+
+.sortable-item__text {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.sortable-item__label {
+	font-weight: bold;
+	overflow-wrap: anywhere;
+}
+
+.sortable-item__value {
+	color: var( --color-emphasized, #101418 );
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+}
+
+.sortable-item__value:empty {
+	display: none;
+}
+
+.sortable-list--solved .sortable-item {
+	user-select: text;
+}
+
+.sortable-game__actions {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	margin-top: 24px;
+}
+
+.sortable-game__guess-count {
+	color: var( --color-subtle, #54595d );
+}
+
+.sortable-game__status {
+	min-height: 1.5em;
+	margin-top: 12px;
+}
+
+.sortable-result {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 8px;
+	margin-top: 8px;
+}
+
+.sortable-result[ hidden ] {
+	display: none;
+}
+
+.sortable-result .cdx-message,
+.sortable-result .cdx-text-area {
+	box-sizing: border-box;
+	width: 100%;
+}
+
+.sortable-result__label {
+	margin-top: 8px;
+	font-weight: bold;
+}
+
+.sortable-result .cdx-text-area__textarea {
+	font-family: inherit;
+}
+
+.sortable-result__next {
+	margin: 8px 0 0;
+	color: var( --color-subtle, #54595d );
+}
+
+.sortable-game__actions [ hidden ] {
+	display: none;
+}

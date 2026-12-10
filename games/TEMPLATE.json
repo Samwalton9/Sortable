@@ -1,0 +1,15 @@
+{
+	"title": "Sort these Wikipedias by their number of administrators",
+	"top_label": "Most admins",
+	"bottom_label": "Fewest admins",
+	"order": "descending",
+	"unit": "admins",
+	"items": [
+		{ "label": "English Wikipedia", "value": 820, "url": "https://en.wikipedia.org/wiki/Special:ListUsers/sysop" },
+		{ "label": "German Wikipedia", "value": 165 },
+		{ "label": "French Wikipedia", "value": 140 },
+		{ "label": "Spanish Wikipedia", "value": 60 },
+		{ "label": "Japanese Wikipedia", "value": 40 },
+		{ "label": "Italian Wikipedia", "value": 110, "display": "about 110" }
+	]
+}

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Sortable #{{ game_config.number }}{% endblock %}
+{% block content %}
+<section class="sortable-game" aria-labelledby="sortable-game-title">
+	<p class="sortable-game__meta">
+		<span>#{{ game_config.number }}</span>
+		<span>{{ game_config.date }}</span>
+	</p>
+	<h2 id="sortable-game-title" class="sortable-game__title">{{ game.title }}</h2>
+	<p class="sortable-game__help">
+		Drag the items to put them in order.
+		When you submit a guess, the items in the correct position lock in place.
+	</p>
+
+	<p class="sortable-game__end-label">
+		<span class="cdx-icon cdx-icon--small" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M16.414 7.71 15 9.124l-4-4V19H9V5.124l-4 4L3.586 7.71l5.707-5.707h1.414z"/></svg></span>
+		{{ game.top_label }}
+	</p>
+	<ol id="sortable-list" class="sortable-list" aria-describedby="sortable-game-title">
+		{# sortable.js fills this list. #}
+	</ol>
+	<p class="sortable-game__end-label">
+		<span class="cdx-icon cdx-icon--small" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M11 1v13.876l4-4 1.414 1.414-5.707 5.707H9.293L3.586 12.29 5 10.876l4 4V1z"/></svg></span>
+		{{ game.bottom_label }}
+	</p>
+
+	<div class="sortable-game__actions">
+		<button id="sortable-submit" type="button" class="cdx-button cdx-button--action-progressive cdx-button--weight-primary cdx-button--size-large">
+			Submit guess
+		</button>
+		<span id="sortable-guess-count" class="sortable-game__guess-count"></span>
+	</div>
+
+	<div id="sortable-status" class="sortable-game__status" role="status" aria-live="polite"></div>
+	<div id="sortable-announcer" class="sortable-visually-hidden" aria-live="assertive"></div>
+	<p id="sortable-keyboard-help" class="sortable-visually-hidden">Use the up and down arrow keys to move this item.</p>
+
+	<div id="sortable-result" class="sortable-result" hidden>
+		<div class="cdx-message cdx-message--block cdx-message--success">
+			<span class="cdx-message__icon"></span>
+			<div class="cdx-message__content" id="sortable-result-message"></div>
+		</div>
+		<label class="sortable-result__label" for="sortable-share-text">Share your result</label>
+		<div class="cdx-text-area">
+			<textarea id="sortable-share-text" class="cdx-text-area__textarea" rows="8" readonly></textarea>
+		</div>
+		<button id="sortable-copy" type="button" class="cdx-button">
+			<span class="cdx-icon cdx-icon--small" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M13 19H1V7h6V1h12v12h-6zm-6-6V9H3v8h8v-4zm2-2h8V3H9z"/></svg></span>
+			Copy
+		</button>
+		<p class="sortable-result__next">Come back tomorrow for a new game.</p>
+	</div>
+
+	<noscript>
+		<div class="cdx-message cdx-message--block cdx-message--warning">
+			<span class="cdx-message__icon"></span>
+			<div class="cdx-message__content">Sortable needs JavaScript.</div>
+		</div>
+	</noscript>
+</section>
+{% endblock %}
+{% block scripts %}
+<script id="sortable-config" type="application/json">{{ game_config | tojson }}</script>
+<script src="{{ url_for('static', filename='sortable.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="light dark">
+	<title>{% block title %}Sortable{% endblock %}</title>
+	<link rel="stylesheet" href="{{ url_for('static', filename='codex/codex-design-tokens.css') }}">
+	<link rel="stylesheet" href="{{ url_for('static', filename='codex/codex.style.css') }}">
+	<link rel="stylesheet" href="{{ url_for('static', filename='sortable.css') }}">
+</head>
+<body>
+	<header class="sortable-header">
+		<h1 class="sortable-header__title"><a href="{{ url_for('index') }}">Sortable</a></h1>
+		<p class="sortable-header__tagline">A daily sorting game for Wikimedians</p>
+	</header>
+	<main class="sortable-main">
+		{% block content %}{% endblock %}
+	</main>
+	<footer class="sortable-footer">
+		<p>
+			A new game every day at 00:00 UTC.
+		</p>
+	</footer>
+	{% block scripts %}{% endblock %}
+</body>
+</html>
