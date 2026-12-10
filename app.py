@@ -34,7 +34,7 @@ app.config.update(
     CACHE_DIR=Path(os.environ.get("SORTABLE_CACHE_DIR", DATA_DIR / "cache")),
     # The date of game number 1.
     FIRST_GAME_DATE=datetime.date.fromisoformat(
-        os.environ.get("SORTABLE_FIRST_GAME_DATE", "2026-12-10")
+        os.environ.get("SORTABLE_FIRST_GAME_DATE", "2026-12-11")
     ),
     # The link in the share text. If it is empty, the app uses the request URL.
     PUBLIC_URL=os.environ.get("SORTABLE_PUBLIC_URL", ""),
