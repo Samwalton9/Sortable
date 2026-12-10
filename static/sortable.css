@@ -271,6 +271,17 @@ a:visited {
 	user-select: text;
 }
 
+.sortable-game__as-of {
+	margin: 0 0 8px;
+	color: var( --color-subtle, #54595d );
+	font-size: 0.875rem;
+	font-style: italic;
+}
+
+.sortable-game__as-of[ hidden ] {
+	display: none;
+}
+
 .sortable-game__actions {
 	display: flex;
 	align-items: center;

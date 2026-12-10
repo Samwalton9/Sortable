@@ -26,6 +26,7 @@
 	const announcerElement = document.getElementById( 'sortable-announcer' );
 	const resultElement = document.getElementById( 'sortable-result' );
 	const resultMessageElement = document.getElementById( 'sortable-result-message' );
+	const asOfElement = document.getElementById( 'sortable-as-of' );
 	const shareTextElement = document.getElementById( 'sortable-share-text' );
 	const copyButton = document.getElementById( 'sortable-copy' );
 
@@ -374,7 +375,8 @@
 			const asOfText = new Date( gameState.asOf ).toLocaleDateString( 'en-GB', {
 				day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'
 			} );
-			resultMessageElement.textContent += ' Statistics as of ' + asOfText + '.';
+			asOfElement.textContent = 'Statistics as of ' + asOfText + '.';
+			asOfElement.hidden = false;
 		}
 		shareTextElement.value = buildShareText();
 		// Make the box as tall as the text, so that it has no empty space.
