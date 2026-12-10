@@ -175,6 +175,11 @@ and dark theme mixins in `resources/lib/codex-design-tokens`. Dark mode
 follows the setting of the operating system or browser. The page loads no
 files from other sites.
 
+## Authors
+
+Sortable is by [Samwalton9](https://en.wikipedia.org/wiki/User:Samwalton9).
+The code was co-authored by Claude Opus 5.5, an AI model by Anthropic.
+
 ## License
 
 Sortable is under the [MIT License](LICENSE). The Codex files in
