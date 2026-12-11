@@ -10,6 +10,7 @@ from sortable.generators import (
     WIKIPEDIA_ACTIVE_USERS_CATEGORY,
     WIKIPEDIA_ADMINS_CATEGORY,
     PROJECT_NAMES,
+    WIKIPEDIA_CREATION_DATE_MAX_RANK,
     GeneratorContext,
     generate_game,
     generate_wikipedias_by_statistic,
@@ -85,6 +86,17 @@ FAKE_WIKIDATA_CREATION_DATES = {
     f"xx{project}": {"date": f"{2004 + index}-03-01", "precision": "day", "source": "wikidata"}
     for index, project in enumerate(FAKE_SISTER_PROJECT_CODES)
 }
+# Each fake Wikipedia started one day after the one before it.
+FAKE_WIKIDATA_CREATION_DATES.update(
+    {
+        f"wiki{index:03d}": {
+            "date": (datetime.date(2001, 1, 1) + datetime.timedelta(days=index)).isoformat(),
+            "precision": "day",
+            "source": "wikidata",
+        }
+        for index in range(300)
+    }
+)
 
 
 def fake_site_statistics(wiki_url, user_agent):
@@ -155,10 +167,10 @@ class WikipediaStatisticGeneratorTest(unittest.TestCase):
             game = generate_game(TEST_DATE, self.context, generator_name)
             self.assertEqual(game.source, f"generated:{generator_name}")
             # Only the statistics categories show the date of the snapshot.
-            if generator_name.startswith("wikipedias-"):
-                self.assertEqual(game.as_of, TEST_DATE.isoformat())
-            else:
+            if generator_name.endswith("-by-creation-date"):
                 self.assertEqual(game.as_of, "")
+            else:
+                self.assertEqual(game.as_of, TEST_DATE.isoformat())
 
     def test_uses_the_snapshot_again(self, fetch_open_wikis, fetch_site_statistics, *mocks):
         generate_game(TEST_DATE, self.context, "wikipedias-by-article-count", seed="a")
@@ -196,6 +208,18 @@ class WikipediaStatisticGeneratorTest(unittest.TestCase):
             [f"Fakish {PROJECT_NAMES[project]}" for project in FAKE_SISTER_PROJECT_CODES],
         )
         self.assertEqual(game.items[0]["display"], "1 March 2004")
+
+    def test_wikipedia_creation_date_game_uses_the_largest_wikipedias(self, *mocks):
+        game = generate_game(TEST_DATE, self.context, "wikipedias-by-creation-date")
+        self.assertEqual(game.title, "Sort these Wikipedias by when they started")
+        self.assertEqual(game.sort_direction, "ascending")
+        values = [item["value"] for item in game.items]
+        self.assertEqual(values, sorted(values))
+        # The fake Wikipedias with the most articles are wiki200 to wiki299.
+        oldest_allowed_value = datetime.date(2001, 1, 1).toordinal() + 300 - WIKIPEDIA_CREATION_DATE_MAX_RANK
+        for item in game.items:
+            self.assertTrue(item["label"].endswith(" Wikipedia"))
+            self.assertGreaterEqual(item["value"], oldest_allowed_value)
 
     def test_seed_changes_the_game(self, *mocks):
         chosen_labels = {

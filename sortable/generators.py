@@ -22,6 +22,10 @@ from .games import ITEMS_PER_GAME, Game, build_game
 # number of attempts.
 MAX_SAMPLE_ATTEMPTS = 5
 
+# Choose the Wikipedias for the creation date game only from this number of
+# the largest Wikipedias, by number of articles.
+WIKIPEDIA_CREATION_DATE_MAX_RANK = 100
+
 
 # The names of the projects, by site matrix code.
 PROJECT_NAMES = {
@@ -122,19 +126,22 @@ def generate_wikipedias_by_statistic(
     raise RuntimeError(f"Could not find wikis with different values of '{category.statistic}'.")
 
 
-def choose_projects_with_known_order(rng: random.Random, dated_wikis: list[dict]) -> list[dict] | None:
+def choose_wikis_with_known_order(rng: random.Random, dated_wikis: list[dict]) -> list[dict] | None:
     """Choose ITEMS_PER_GAME wikis whose creation dates do not overlap.
 
-    Return None if the attempts do not find such wikis.
+    Look at the wikis in a random order. Keep each wiki whose date does not
+    overlap the date of a wiki that is already chosen. Return None if there
+    are not enough such wikis.
     """
-    for _ in range(MAX_SAMPLE_ATTEMPTS):
-        chosen_wikis = rng.sample(dated_wikis, ITEMS_PER_GAME)
+    chosen_wikis: list[dict] = []
+    for wiki in rng.sample(dated_wikis, len(dated_wikis)):
         if not any(
-            creation_dates.dates_overlap(first_wiki["created"], second_wiki["created"])
-            for index, first_wiki in enumerate(chosen_wikis)
-            for second_wiki in chosen_wikis[index + 1 :]
+            creation_dates.dates_overlap(wiki["created"], chosen_wiki["created"])
+            for chosen_wiki in chosen_wikis
         ):
-            return chosen_wikis
+            chosen_wikis.append(wiki)
+            if len(chosen_wikis) == ITEMS_PER_GAME:
+                return chosen_wikis
     return None
 
 
@@ -159,7 +166,7 @@ def generate_projects_by_creation_date(
     rng.shuffle(playable_languages)
     for language in playable_languages:
         dated_wikis = sorted(dated_wikis_by_language[language], key=lambda wiki: wiki["dbname"])
-        chosen_wikis = choose_projects_with_known_order(rng, dated_wikis)
+        chosen_wikis = choose_wikis_with_known_order(rng, dated_wikis)
         if chosen_wikis is None:
             continue
         language_name = chosen_wikis[0]["language_name"]
@@ -182,6 +189,54 @@ def generate_projects_by_creation_date(
             ],
         }
     raise RuntimeError("No language has enough projects with known creation dates.")
+
+
+def generate_wikipedias_by_creation_date(
+    rng: random.Random, context: GeneratorContext, date: datetime.date
+) -> dict:
+    """Sort six Wikipedias by the date when they started.
+
+    The generator chooses from the WIKIPEDIA_CREATION_DATE_MAX_RANK largest
+    Wikipedias by number of articles that have a creation date.
+    """
+    snapshot = site_statistics.get_snapshot(context.user_agent, context.cache_dir, date)
+    ranked_wikipedias = sorted(
+        (
+            wiki
+            for wiki in snapshot["wikis"]
+            if wiki["project"] == "wiki" and "articles" in wiki["statistics"]
+        ),
+        key=lambda wiki: (wiki["statistics"]["articles"], wiki["dbname"]),
+    )
+    dated_wikipedias = sorted(
+        (
+            wiki
+            for wiki in ranked_wikipedias[-WIKIPEDIA_CREATION_DATE_MAX_RANK:]
+            if wiki.get("created")
+        ),
+        key=lambda wiki: wiki["dbname"],
+    )
+    if len(dated_wikipedias) < ITEMS_PER_GAME:
+        raise RuntimeError("Not enough Wikipedias have known creation dates.")
+    chosen_wikis = choose_wikis_with_known_order(rng, dated_wikipedias)
+    if chosen_wikis is None:
+        raise RuntimeError("Could not find Wikipedias with creation dates that do not overlap.")
+    return {
+        "title": "Sort these Wikipedias by when they started",
+        "top_label": "Oldest",
+        "bottom_label": "Newest",
+        "order": "ascending",
+        "items": [
+            {
+                "label": f"{wiki['language_name']} Wikipedia",
+                # See generate_projects_by_creation_date.
+                "value": datetime.date.fromisoformat(wiki["created"]["date"]).toordinal(),
+                "display": creation_dates.format_creation_date(wiki["created"]),
+                "url": wiki["url"],
+            }
+            for wiki in chosen_wikis
+        ],
+    }
 
 
 WIKIPEDIA_ARTICLES_CATEGORY = WikipediaStatisticCategory(
@@ -222,6 +277,7 @@ GAME_GENERATORS: dict[str, Callable[[random.Random, GeneratorContext, datetime.d
     ),
     "wikipedias-by-admins": partial(generate_wikipedias_by_statistic, WIKIPEDIA_ADMINS_CATEGORY),
     "projects-by-creation-date": generate_projects_by_creation_date,
+    "wikipedias-by-creation-date": generate_wikipedias_by_creation_date,
 }
 
 
