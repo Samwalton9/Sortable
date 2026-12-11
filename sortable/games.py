@@ -240,6 +240,16 @@ class GameStore:
                 os.unlink(temp_path)
         return game
 
+    def previous_generator_name(self, date: datetime.date) -> str | None:
+        """Return the generator name of the saved game for the day before a date.
+
+        Return None if there is no generated game for that day.
+        """
+        previous_game = self.load_cached_game(date - datetime.timedelta(days=1))
+        if previous_game is None or not previous_game.source.startswith("generated:"):
+            return None
+        return previous_game.source.removeprefix("generated:")
+
     def get_game(self, date: datetime.date) -> Game:
         manual_game = self.load_manual_game(date)
         if manual_game:
@@ -249,12 +259,16 @@ class GameStore:
             return cached_game
         # Only one process generates a game at a time. The other processes
         # wait and then use the saved game. This keeps the API requests serial.
+        # The new game does not use the category of the game for the day
+        # before, so players do not get the same category two days in a row.
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         with (self.cache_dir / "generate.lock").open("w") as lock_file:
             fcntl.flock(lock_file, fcntl.LOCK_EX)
             try:
                 return self.load_cached_game(date) or self.save_cached_game(
-                    self.generate_game(date)
+                    self.generate_game(
+                        date, excluded_generator_name=self.previous_generator_name(date)
+                    )
                 )
             finally:
                 fcntl.flock(lock_file, fcntl.LOCK_UN)

@@ -230,15 +230,20 @@ def generate_game(
     context: GeneratorContext,
     generator_name: str | None = None,
     seed: str | None = None,
+    excluded_generator_name: str | None = None,
 ) -> Game:
     """Generate the game for a date.
 
     The date is the seed for the choice of category and items. The values
     come live from the wikis. If generator_name is given, use that category.
     If seed is given, use it in place of the date, to get a different game.
+    If excluded_generator_name is given, do not choose that category.
     """
     rng = random.Random(seed or f"sortable-generator-{date.isoformat()}")
-    seeded_generator_name = rng.choice(sorted(GAME_GENERATORS))
+    allowed_generator_names = sorted(
+        name for name in GAME_GENERATORS if name != excluded_generator_name
+    )
+    seeded_generator_name = rng.choice(allowed_generator_names)
     generator_name = generator_name or seeded_generator_name
     definition = GAME_GENERATORS[generator_name](rng, context, date)
     return build_game(definition, date, source=f"generated:{generator_name}")

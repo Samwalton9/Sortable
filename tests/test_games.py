@@ -119,12 +119,14 @@ class GameStoreTest(unittest.TestCase):
         self.cache_dir = Path(self.temp_dir.name) / "cache"
         self.games_dir.mkdir()
         self.generate_count = 0
+        self.excluded_generator_names = []
 
     def tearDown(self):
         self.temp_dir.cleanup()
 
-    def generate_game(self, date):
+    def generate_game(self, date, excluded_generator_name=None):
         self.generate_count += 1
+        self.excluded_generator_names.append(excluded_generator_name)
         return build_game(make_definition(title="Generated"), date, source="generated:test")
 
     def make_store(self):
@@ -149,7 +151,9 @@ class GameStoreTest(unittest.TestCase):
         store = GameStore(
             self.games_dir,
             self.cache_dir,
-            lambda date: build_game(make_definition(order="ascending"), date, source="generated:test"),
+            lambda date, excluded_generator_name=None: build_game(
+                make_definition(order="ascending"), date, source="generated:test"
+            ),
         )
         generated_game = store.get_game(TEST_DATE)
         self.assertEqual(store.load_cached_game(TEST_DATE), generated_game)
@@ -186,6 +190,21 @@ class GameStoreTest(unittest.TestCase):
     def test_find_existing_game_does_not_generate(self):
         self.assertIsNone(self.make_store().find_existing_game(TEST_DATE))
         self.assertEqual(self.generate_count, 0)
+
+    def test_excludes_the_category_of_the_day_before(self):
+        store = self.make_store()
+        store.get_game(TEST_DATE - datetime.timedelta(days=1))
+        store.get_game(TEST_DATE)
+        self.assertEqual(self.excluded_generator_names, [None, "test"])
+
+    def test_does_not_exclude_a_category_after_a_manual_game(self):
+        previous_date = TEST_DATE - datetime.timedelta(days=1)
+        manual_path = self.games_dir / f"{previous_date.isoformat()}.json"
+        manual_path.write_text(json.dumps(make_definition(title="Manual")))
+        store = self.make_store()
+        store.get_game(previous_date)
+        store.get_game(TEST_DATE)
+        self.assertEqual(self.excluded_generator_names, [None])
 
     def test_template_is_valid(self):
         template_path = Path(__file__).resolve().parent.parent / "games" / "TEMPLATE.json"

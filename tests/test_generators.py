@@ -218,6 +218,16 @@ class WikipediaStatisticGeneratorTest(unittest.TestCase):
             generator_sources, {f"generated:{name}" for name in GAME_GENERATORS}
         )
 
+    def test_generate_game_does_not_use_the_excluded_category(self, *mocks):
+        for offset in range(20):
+            date = datetime.date(2026, 12, 1) + datetime.timedelta(days=offset)
+            seeded_game = generate_game(date, self.context)
+            excluded_generator_name = seeded_game.source.removeprefix("generated:")
+            game = generate_game(
+                date, self.context, excluded_generator_name=excluded_generator_name
+            )
+            self.assertNotEqual(game.source, seeded_game.source)
+
 
 @mock.patch("sortable.wiki_api.fetch_first_log_event", return_value=None)
 @mock.patch("sortable.creation_dates.fetch_wikidata_creation_dates", return_value={})

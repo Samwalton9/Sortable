@@ -47,8 +47,17 @@ def generator_context() -> generators.GeneratorContext:
     )
 
 
-def generate_game(date: datetime.date, generator_name: str | None = None):
-    return generators.generate_game(date, generator_context(), generator_name)
+def generate_game(
+    date: datetime.date,
+    generator_name: str | None = None,
+    excluded_generator_name: str | None = None,
+):
+    return generators.generate_game(
+        date,
+        generator_context(),
+        generator_name,
+        excluded_generator_name=excluded_generator_name,
+    )
 
 
 game_store = GameStore(
@@ -208,7 +217,14 @@ def generate_command(date_text: str | None, category: str | None, replace: bool)
     elif category or replace:
         if not replace and game_store.load_cached_game(date):
             raise click.UsageError(f"{date} already has a saved game. Add --replace to replace it.")
-        game = game_store.save_cached_game(generate_game(date, category), replace=True)
+        game = game_store.save_cached_game(
+            generate_game(
+                date,
+                category,
+                excluded_generator_name=game_store.previous_generator_name(date),
+            ),
+            replace=True,
+        )
     else:
         game = game_store.get_game(date)
     click.echo(f"{date} ({game.source}): {game.title}")
