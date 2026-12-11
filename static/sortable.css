@@ -47,8 +47,18 @@ a:visited {
 
 .sortable-header__title a,
 .sortable-header__title a:visited {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
 	color: var( --color-emphasized, #101418 );
 	text-decoration: none;
+}
+
+/* The sort arrows of a sortable wikitable. */
+.sortable-header__logo {
+	width: 1.25rem;
+	height: 1.25rem;
+	fill: currentcolor;
 }
 
 /* The link to the information page, in the top right corner of the header. */
