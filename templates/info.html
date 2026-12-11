@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Information · Sortable{% endblock %}
+{% block content %}
+<article class="sortable-info">
+	<h2 class="sortable-info__title">Information</h2>
+	<p>
+		Sortable is a daily game created by <a href="https://en.wikipedia.org/wiki/User:Samwalton9">Samwalton9</a> and hosted on Toolforge.
+		Everyone plays the same game, which resets at midnight UTC.
+	</p>
+	<h3>Game selection</h3>
+	<p>
+		Sortable games are one of two types - automatically generated, or custom games which are manually created.
+		If a custom game exists for a given date, it is used. Otherwise, a new game is generated automatically.
+	</p>
+	<h4>Custom games</h4>
+	<p>
+		Games can be pre-created by hand before each day.
+		These games may have a wide variety of topics, with the only limit being the imagination of the creator.
+	</p>
+	<p>
+		Submissions are welcomed! Please <a href="https://en.wikipedia.org/wiki/Special:EmailUser/Samwalton9?wpSubject=Sortable%20game%20submission">email Samwalton9 via Wikipedia</a> with your idea.
+		Submissions can be just an idea, an idea with the choices and data, or full json files, ready to load into the game.
+		Check out the <a href="https://github.com/Samwalton9/Sortable/tree/main/games">guide</a> to learn more about what fields and information are required for a full game to be defined.
+	</p>
+	<h4>Automatic games</h4>
+	<p>
+		If no custom game has been defined for a given day, then the tool will generate a new one automatically.
+		These games are created from one of a number of categories:
+	</p>
+	<ul>
+		<li>Sort these Wikipedias by their number of articles</li>
+		<li>Sort these Wikipedias by their number of active users</li>
+		<li>Sort these Wikipedias by their number of administrators</li>
+		<li>Sort these [language] Wikimedia projects by when they started</li>
+		<li>Sort these Wikipedias by when they started</li>
+	</ul>
+	<p>
+		The selection of items to include in each game is randomised, so although the same kind of game will appear on multiple days, the specific items to be ordered will not.
+	</p>
+	<p>
+		The automatic games serve to fill gaps in manual game coverage, and mean the game will continue running even after manual game creation has ended, which is bound to happen eventually.
+	</p>
+</article>
+{% endblock %}

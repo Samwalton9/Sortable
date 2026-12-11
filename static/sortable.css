@@ -30,6 +30,7 @@ a:visited {
 }
 
 .sortable-header {
+	position: relative;
 	padding-top: 24px;
 	padding-bottom: 16px;
 	border-bottom: 1px solid var( --border-color-subtle, #c8ccd1 );
@@ -48,6 +49,16 @@ a:visited {
 .sortable-header__title a:visited {
 	color: var( --color-emphasized, #101418 );
 	text-decoration: none;
+}
+
+/* The link to the information page, in the top right corner of the header. */
+.sortable-header__info,
+.sortable-header__info:visited {
+	position: absolute;
+	top: 24px;
+	right: 16px;
+	display: flex;
+	color: var( --color-progressive, #36c );
 }
 
 .sortable-header__tagline {
@@ -353,6 +364,12 @@ a:visited {
 	padding: 16px;
 	border: 1px dashed var( --border-color-base, #a2a9b1 );
 	border-radius: 2px;
+}
+
+.sortable-info__title {
+	margin: 0 0 16px;
+	font-size: 1.25rem;
+	line-height: 1.4;
 }
 
 .sortable-practice__title {

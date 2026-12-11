@@ -135,6 +135,11 @@ def index():
     )
 
 
+@app.route("/info")
+def info():
+    return render_template("info.html")
+
+
 @app.route("/debug/new-game", methods=["POST"])
 def new_practice_game():
     """Generate a new game of one category, to prototype it locally."""

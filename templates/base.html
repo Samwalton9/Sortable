@@ -13,6 +13,10 @@
 	<header class="sortable-header">
 		<h1 class="sortable-header__title"><a href="{{ url_for('index') }}">Sortable</a></h1>
 		<p class="sortable-header__tagline">A daily sorting game for Wikimedians</p>
+		<a class="sortable-header__info" href="{{ url_for('info') }}" title="Information"{% if request.endpoint == 'info' %} aria-current="page"{% endif %}>
+			<span class="cdx-icon cdx-icon--medium" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 0C4.477 0 0 4.477 0 10s4.477 10 10 10 10-4.477 10-10S15.523 0 10 0M9 5h2v2H9zm0 4h2v6H9z"/></svg></span>
+			<span class="sortable-visually-hidden">Information</span>
+		</a>
 	</header>
 	<main class="sortable-main">
 		{% block content %}{% endblock %}
