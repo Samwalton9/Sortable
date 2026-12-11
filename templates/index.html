@@ -11,6 +11,9 @@
 		{% endif %}
 	</p>
 	<h2 id="sortable-game-title" class="sortable-game__title">{{ game.title }}</h2>
+	{% if game.note %}
+	<p class="sortable-game__note">{{ game.note }}</p>
+	{% endif %}
 	<p class="sortable-game__help">
 		Drag the items to put them in order.
 		When you submit a guess, the items in the correct position lock in place.

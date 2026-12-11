@@ -43,11 +43,14 @@ class Game:
     sort_direction: str = "descending"
     # The date of the values (YYYY-MM-DD), or an empty string.
     as_of: str = ""
+    # A note below the title that explains the question, or an empty string.
+    note: str = ""
 
     def to_json(self) -> dict:
         return {
             "date": self.date.isoformat(),
             "title": self.title,
+            "note": self.note,
             "top_label": self.top_label,
             "bottom_label": self.bottom_label,
             "unit": self.unit,
@@ -170,6 +173,7 @@ def build_game(definition: dict, date: datetime.date, source: str) -> Game:
     return Game(
         date=date,
         title=str(definition["title"]),
+        note=str(definition.get("note") or ""),
         top_label=str(definition["top_label"]),
         bottom_label=str(definition["bottom_label"]),
         unit=str(definition.get("unit", "")),

@@ -53,6 +53,11 @@ class BuildGameTest(unittest.TestCase):
         with self.assertRaises(GameDefinitionError):
             build_game(definition, TEST_DATE, source="test")
 
+    def test_note_is_optional(self):
+        self.assertEqual(build_game(make_definition(), TEST_DATE, source="test").note, "")
+        game = build_game(make_definition(note="A short note."), TEST_DATE, source="test")
+        self.assertEqual(game.note, "A short note.")
+
     def test_rejects_invalid_as_of_date(self):
         with self.assertRaises(GameDefinitionError):
             build_game(make_definition(as_of="last week"), TEST_DATE, source="test")
@@ -186,6 +191,12 @@ class GameStoreTest(unittest.TestCase):
         for practice_game_id in ("../games/2026-12-10", "ABCDEF123456", ""):
             with self.assertRaises(ValueError):
                 store.load_practice_game(practice_game_id)
+
+    def test_cache_keeps_note(self):
+        store = self.make_store()
+        game = build_game(make_definition(note="A short note."), TEST_DATE, source="generated:test")
+        store.save_cached_game(game)
+        self.assertEqual(store.load_cached_game(TEST_DATE).note, "A short note.")
 
     def test_find_existing_game_does_not_generate(self):
         self.assertIsNone(self.make_store().find_existing_game(TEST_DATE))
