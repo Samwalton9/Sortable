@@ -89,6 +89,13 @@ a:visited {
 	font-style: italic;
 }
 
+.sortable-game__credit {
+	margin: 0 0 8px;
+	color: var( --color-subtle, #54595d );
+	font-size: 0.875rem;
+	text-align: right;
+}
+
 .sortable-game__help {
 	margin: 0 0 16px;
 	color: var( --color-subtle, #54595d );

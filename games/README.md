@@ -28,6 +28,7 @@ directory.
 | --- | --- | --- |
 | `title` | yes | The question, for example "Sort these Wikipedias by their number of administrators". |
 | `note` | no | A short note below the title, in smaller italic text. Use it to explain something in the title, for example "Administrators are users who can delete pages and block users." |
+| `submitted_by` | no | The Wikimedia username of the person who submitted the game, for example "Samwalton9". The page shows "Submitted by" and the username, with a link to the user page on Meta-Wiki. |
 | `top_label` | yes | The label above the list, for example "Most admins", "Largest" or "Oldest". |
 | `bottom_label` | yes | The label below the list, for example "Fewest admins", "Smallest" or "Newest". |
 | `order` | no | `descending` (default): the item with the highest value goes at the top. `ascending`: the item with the lowest value goes at the top. Use `ascending` for things like "Earliest first". |

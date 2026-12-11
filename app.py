@@ -230,6 +230,8 @@ def generate_command(date_text: str | None, category: str | None, replace: bool)
     click.echo(f"{date} ({game.source}): {game.title}")
     if game.note:
         click.echo(f"  Note: {game.note}")
+    if game.submitted_by:
+        click.echo(f"  Submitted by: {game.submitted_by}")
     for position, item in enumerate(game.items, start=1):
         click.echo(f"  {position}. {item['label']}: {item['display']}")
     click.echo(f"Play it with the app in debug mode: /?date={date.isoformat()}")

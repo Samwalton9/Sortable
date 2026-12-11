@@ -11,6 +11,7 @@ import random
 import re
 import secrets
 import tempfile
+import urllib.parse
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -45,12 +46,16 @@ class Game:
     as_of: str = ""
     # A note below the title that explains the question, or an empty string.
     note: str = ""
+    # The Wikimedia username of the person who submitted the game, or an
+    # empty string.
+    submitted_by: str = ""
 
     def to_json(self) -> dict:
         return {
             "date": self.date.isoformat(),
             "title": self.title,
             "note": self.note,
+            "submitted_by": self.submitted_by,
             "top_label": self.top_label,
             "bottom_label": self.bottom_label,
             "unit": self.unit,
@@ -59,6 +64,18 @@ class Game:
             "source": self.source,
             "items": self.items,
         }
+
+    @property
+    def is_generated(self) -> bool:
+        return self.source.startswith("generated:")
+
+    @property
+    def submitter_url(self) -> str:
+        """Return the Meta-Wiki user page of the submitter, or an empty string."""
+        if not self.submitted_by:
+            return ""
+        username = urllib.parse.quote(self.submitted_by.replace(" ", "_"))
+        return f"https://meta.wikimedia.org/wiki/User:{username}"
 
     def fingerprint(self) -> str:
         """Return a short hash of the question and the items.
@@ -174,6 +191,7 @@ def build_game(definition: dict, date: datetime.date, source: str) -> Game:
         date=date,
         title=str(definition["title"]),
         note=str(definition.get("note") or ""),
+        submitted_by=str(definition.get("submitted_by") or "").strip(),
         top_label=str(definition["top_label"]),
         bottom_label=str(definition["bottom_label"]),
         unit=str(definition.get("unit", "")),

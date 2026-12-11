@@ -1,5 +1,6 @@
 {
 	"title": "Sort these Wikipedias by their number of administrators",
+	"submitted_by": "Samwalton9",
 	"top_label": "Most admins",
 	"bottom_label": "Fewest admins",
 	"order": "descending",

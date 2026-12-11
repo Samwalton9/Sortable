@@ -58,6 +58,16 @@ class BuildGameTest(unittest.TestCase):
         game = build_game(make_definition(note="A short note."), TEST_DATE, source="test")
         self.assertEqual(game.note, "A short note.")
 
+    def test_submitter_links_to_meta_user_page(self):
+        game = build_game(make_definition(submitted_by="Sam Walton"), TEST_DATE, source="manual")
+        self.assertEqual(game.submitted_by, "Sam Walton")
+        self.assertEqual(game.submitter_url, "https://meta.wikimedia.org/wiki/User:Sam_Walton")
+
+    def test_submitter_is_optional(self):
+        game = build_game(make_definition(), TEST_DATE, source="manual")
+        self.assertEqual(game.submitted_by, "")
+        self.assertEqual(game.submitter_url, "")
+
     def test_rejects_invalid_as_of_date(self):
         with self.assertRaises(GameDefinitionError):
             build_game(make_definition(as_of="last week"), TEST_DATE, source="test")

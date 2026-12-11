@@ -14,6 +14,11 @@
 	{% if game.note %}
 	<p class="sortable-game__note">{{ game.note }}</p>
 	{% endif %}
+	{% if game.is_generated %}
+	<p class="sortable-game__credit">Randomly generated</p>
+	{% elif game.submitted_by %}
+	<p class="sortable-game__credit">Submitted by <a href="{{ game.submitter_url }}">{{ game.submitted_by }}</a></p>
+	{% endif %}
 	<p class="sortable-game__help">
 		Drag the items to put them in order.
 		When you submit a guess, the items in the correct position lock in place.
