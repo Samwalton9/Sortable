@@ -1,3 +1,5 @@
+{# The sort arrows of a sortable wikitable, in a 20 by 20 view box. #}
+{% set sortable_icon = "M10 1 17 8H3zM3 12h14l-7 7z" %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -12,7 +14,29 @@
 </head>
 <body>
 	<header class="sortable-header">
-		<h1 class="sortable-header__title"><a href="{{ url_for('index') }}"><svg class="sortable-header__logo" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1 17 8H3zM3 12h14l-7 7z"/></svg>Sortable</a></h1>
+		<details class="sortable-games-menu">
+			<summary class="sortable-games-menu__button">
+				Games
+				<span class="cdx-icon cdx-icon--x-small sortable-games-menu__arrow" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m17.5 4.75-7.5 7.5-7.5-7.5L1 6.25l9 9 9-9z"/></svg></span>
+			</summary>
+			<ul class="sortable-games-menu__list">
+				<li>
+					<span class="sortable-games-menu__current">
+						<span class="cdx-icon cdx-icon--small" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="{{ sortable_icon }}"/></svg></span>
+						Sortable
+					</span>
+				</li>
+				{% for game in other_games %}
+				<li>
+					<a href="{{ game.url }}">
+						<span class="cdx-icon cdx-icon--small" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="{{ game.icon }}"/></svg></span>
+						{{ game.name }}
+					</a>
+				</li>
+				{% endfor %}
+			</ul>
+		</details>
+		<h1 class="sortable-header__title"><a href="{{ url_for('index') }}"><svg class="sortable-header__logo" viewBox="0 0 20 20" aria-hidden="true"><path d="{{ sortable_icon }}"/></svg>Sortable</a></h1>
 		<p class="sortable-header__tagline">A daily sorting game for Wikimedians</p>
 		<a class="sortable-header__info" href="{{ url_for('info') }}" title="Information"{% if request.endpoint == 'info' %} aria-current="page"{% endif %}>
 			<span class="cdx-icon cdx-icon--medium" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 0C4.477 0 0 4.477 0 10s4.477 10 10 10 10-4.477 10-10S15.523 0 10 0M9 5h2v2H9zm0 4h2v6H9z"/></svg></span>
@@ -29,6 +53,23 @@
 			<a href="https://github.com/Samwalton9/Sortable">Source code on GitHub</a>.
 		</p>
 	</footer>
+	<script>
+		// Close the games menu when the user clicks outside it or presses Escape.
+		( () => {
+			const gamesMenu = document.querySelector( '.sortable-games-menu' );
+			document.addEventListener( 'click', ( event ) => {
+				if ( !gamesMenu.contains( event.target ) ) {
+					gamesMenu.open = false;
+				}
+			} );
+			document.addEventListener( 'keydown', ( event ) => {
+				if ( event.key === 'Escape' && gamesMenu.open ) {
+					gamesMenu.open = false;
+					gamesMenu.querySelector( 'summary' ).focus();
+				}
+			} );
+		} )();
+	</script>
 	{% block scripts %}{% endblock %}
 </body>
 </html>

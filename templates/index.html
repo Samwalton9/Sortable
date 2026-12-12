@@ -61,7 +61,9 @@
 			<span class="cdx-icon cdx-icon--small" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M13 19H1V7h6V1h12v12h-6zm-6-6V9H3v8h8v-4zm2-2h8V3H9z"/></svg></span>
 			Copy
 		</button>
-		<p class="sortable-result__next">Come back tomorrow for a new game.</p>
+		<p class="sortable-result__next">
+			Come back tomorrow for a new game{% for game in other_games %}{% if loop.first %}, or play {% elif loop.last %} or {% else %}, {% endif %}<a href="{{ game.url }}">{{ game.name }}</a>{% if loop.last %} while you wait{% endif %}{% endfor %}.
+		</p>
 	</div>
 
 	<noscript>

@@ -41,6 +41,24 @@ app.config.update(
 )
 
 
+# The other games by the same author. The header menu and the message after
+# a solved game link to them. The icon is the path of an SVG icon in a
+# 20 by 20 view box.
+OTHER_GAMES = [
+    {
+        "name": "Adminguessr",
+        "url": "https://adminguessr.toolforge.org/",
+        # A magnifying glass.
+        "icon": "M12.2 13.6a7 7 0 1 1 1.4-1.4l5.4 5.4-1.4 1.4zM3 8a5 5 0 1 0 10 0A5 5 0 0 0 3 8",
+    },
+]
+
+
+@app.context_processor
+def add_other_games():
+    return {"other_games": OTHER_GAMES}
+
+
 def generator_context() -> generators.GeneratorContext:
     return generators.GeneratorContext(
         user_agent=app.config["USER_AGENT"], cache_dir=app.config["CACHE_DIR"]

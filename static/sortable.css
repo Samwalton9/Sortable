@@ -61,6 +61,77 @@ a:visited {
 	fill: currentcolor;
 }
 
+/* The menu of other games, in the top left corner of the header. */
+.sortable-games-menu {
+	position: absolute;
+	top: 24px;
+	left: 16px;
+	z-index: 1;
+	text-align: left;
+}
+
+.sortable-games-menu__button {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	font-size: 0.875rem;
+	font-weight: bold;
+	cursor: pointer;
+	list-style: none;
+}
+
+.sortable-games-menu__arrow {
+	color: inherit;
+	transition: transform 0.1s;
+}
+
+.sortable-games-menu[ open ] .sortable-games-menu__arrow {
+	transform: rotate( 180deg );
+}
+
+.sortable-games-menu__button::-webkit-details-marker {
+	display: none;
+}
+
+.sortable-games-menu__list {
+	position: absolute;
+	top: 100%;
+	left: 0;
+	min-width: 10rem;
+	margin: 4px 0 0;
+	padding: 4px 0;
+	border: 1px solid var( --border-color-base, #a2a9b1 );
+	border-radius: 2px;
+	background-color: var( --background-color-base, #fff );
+	box-shadow: 0 2px 4px 0 var( --box-shadow-color-alpha-base, rgba( 0, 0, 0, 0.06 ) );
+	list-style: none;
+}
+
+.sortable-games-menu__list a,
+.sortable-games-menu__current {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 12px;
+}
+
+/* The icons have the colour of the text next to them. */
+.sortable-games-menu__list .cdx-icon {
+	color: inherit;
+}
+
+.sortable-games-menu__list a {
+	text-decoration: none;
+}
+
+.sortable-games-menu__list a:hover {
+	background-color: var( --background-color-interactive-subtle, #f8f9fa );
+}
+
+.sortable-games-menu__current {
+	font-weight: bold;
+}
+
 /* The link to the information page, in the top right corner of the header. */
 .sortable-header__info,
 .sortable-header__info:visited {
