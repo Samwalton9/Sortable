@@ -82,5 +82,32 @@ class ArchiveTest(unittest.TestCase):
         self.assertEqual(response.status_code, 404)
 
 
+class FutureGamesTest(unittest.TestCase):
+    def setUp(self):
+        temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(temp_dir.cleanup)
+        self.games_dir = Path(temp_dir.name)
+        store = GameStore(self.games_dir, self.games_dir / "cache", mock.Mock())
+        for patcher in (
+            mock.patch.object(sortable_app, "game_store", store),
+            mock.patch.object(sortable_app, "today_utc", return_value=TODAY),
+        ):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.client = sortable_app.app.test_client()
+
+    def test_lists_future_dates_and_marks_gaps(self):
+        for days in (0, 1, 3):
+            write_manual_game(self.games_dir, TODAY + datetime.timedelta(days=days), f"Game {days}")
+        (self.games_dir / "TEMPLATE.json").write_text("{}", encoding="utf-8")
+        self.assertEqual(
+            self.client.get("/future").get_data(as_text=True),
+            "2026-12-11\n2026-12-12 (generated)\n2026-12-13\n",
+        )
+
+    def test_says_when_there_are_no_future_games(self):
+        write_manual_game(self.games_dir, TODAY, "Today's game")
+        self.assertEqual(self.client.get("/future").get_data(as_text=True), "No future manual games.\n")
+
 if __name__ == "__main__":
     unittest.main()

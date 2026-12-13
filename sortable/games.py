@@ -324,6 +324,20 @@ class GameStore:
             source=stored_game["source"],
         )
 
+    def manual_game_dates(self) -> set[datetime.date]:
+        """Return the dates that have a manual game file.
+
+        The method does not validate the files. It ignores files that do
+        not have a date as their name.
+        """
+        manual_game_dates = set()
+        for path in self.manual_games_dir.glob("*.json"):
+            try:
+                manual_game_dates.add(datetime.date.fromisoformat(path.stem))
+            except ValueError:
+                continue
+        return manual_game_dates
+
     def find_existing_game(self, date: datetime.date) -> Game | None:
         """Return the game for a date only if it exists. Do not generate it."""
         return self.load_manual_game(date) or self.load_cached_game(date)

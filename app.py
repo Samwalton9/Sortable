@@ -202,6 +202,24 @@ def archive():
     return render_template("archive.html", archived_games=archived_games)
 
 
+@app.route("/future")
+def future_games():
+    """List the future dates up to the latest manual game, as plain text.
+
+    No page links here. The maintainer uses it to see when the manual games
+    end. A date without a manual game gets a generated game. The page shows
+    only dates, not games.
+    """
+    manual_game_dates = game_store.manual_game_dates()
+    date = today_utc() + datetime.timedelta(days=1)
+    date_lines = []
+    while manual_game_dates and date <= max(manual_game_dates):
+        date_lines.append(date.isoformat() if date in manual_game_dates else f"{date.isoformat()} (generated)")
+        date += datetime.timedelta(days=1)
+    page_text = "\n".join(date_lines) if date_lines else "No future manual games."
+    return f"{page_text}\n", {"Content-Type": "text/plain; charset=utf-8"}
+
+
 @app.route("/debug/new-game", methods=["POST"])
 def new_practice_game():
     """Generate a new game of one category, to prototype it locally."""
