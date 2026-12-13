@@ -38,10 +38,16 @@
 		</details>
 		<h1 class="sortable-header__title"><a href="{{ url_for('index') }}"><svg class="sortable-header__logo" viewBox="0 0 20 20" aria-hidden="true"><path d="{{ sortable_icon }}"/></svg>Sortable</a></h1>
 		<p class="sortable-header__tagline">A daily sorting game for Wikimedians</p>
-		<a class="sortable-header__info" href="{{ url_for('info') }}" title="Information"{% if request.endpoint == 'info' %} aria-current="page"{% endif %}>
-			<span class="cdx-icon cdx-icon--medium" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 0C4.477 0 0 4.477 0 10s4.477 10 10 10 10-4.477 10-10S15.523 0 10 0M9 5h2v2H9zm0 4h2v6H9z"/></svg></span>
-			<span class="sortable-visually-hidden">Information</span>
-		</a>
+		<nav class="sortable-header__links">
+			<a class="sortable-header__link" href="{{ url_for('archive') }}" title="Archive"{% if request.endpoint == 'archive' %} aria-current="page"{% endif %}>
+				<span class="cdx-icon cdx-icon--medium" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M9 6v5h.06l2.48 2.47 1.41-1.41L11 10.11V6z"/><path d="M10 1a9 9 0 0 0-7.85 4.63L0 4v6h6L3.54 7.43A7 7 0 1 1 10 17v2a9 9 0 0 0 0-18"/></svg></span>
+				<span class="sortable-visually-hidden">Archive</span>
+			</a>
+			<a class="sortable-header__link" href="{{ url_for('info') }}" title="Information"{% if request.endpoint == 'info' %} aria-current="page"{% endif %}>
+				<span class="cdx-icon cdx-icon--medium" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 0C4.477 0 0 4.477 0 10s4.477 10 10 10 10-4.477 10-10S15.523 0 10 0M9 5h2v2H9zm0 4h2v6H9z"/></svg></span>
+				<span class="sortable-visually-hidden">Information</span>
+			</a>
+		</nav>
 	</header>
 	<main class="sortable-main">
 		{% block content %}{% endblock %}

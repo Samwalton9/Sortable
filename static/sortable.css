@@ -132,12 +132,17 @@ a:visited {
 	font-weight: bold;
 }
 
-/* The link to the information page, in the top right corner of the header. */
-.sortable-header__info,
-.sortable-header__info:visited {
+/* The links to the archive and the information page, in the top right corner of the header. */
+.sortable-header__links {
 	position: absolute;
 	top: 24px;
 	right: 16px;
+	display: flex;
+	gap: 12px;
+}
+
+.sortable-header__link,
+.sortable-header__link:visited {
 	display: flex;
 	color: var( --color-progressive, #36c );
 }
@@ -451,6 +456,67 @@ a:visited {
 	margin: 0 0 16px;
 	font-size: 1.25rem;
 	line-height: 1.4;
+}
+
+.sortable-archive__title {
+	margin: 0 0 4px;
+	font-size: 1.25rem;
+	line-height: 1.4;
+}
+
+.sortable-archive__help {
+	margin: 0 0 16px;
+	color: var( --color-subtle, #54595d );
+}
+
+.sortable-archive__list {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.sortable-archive__game,
+.sortable-archive__game:visited {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 12px;
+	border: 1px solid var( --border-color-base, #a2a9b1 );
+	border-radius: 2px;
+	background-color: var( --background-color-base, #fff );
+	color: var( --color-base, #202122 );
+	text-decoration: none;
+}
+
+.sortable-archive__game:hover {
+	background-color: var( --background-color-interactive-subtle, #f8f9fa );
+}
+
+.sortable-archive__meta {
+	display: flex;
+	justify-content: space-between;
+	color: var( --color-subtle, #54595d );
+	font-size: 0.875rem;
+}
+
+.sortable-archive__game-title {
+	font-weight: bold;
+}
+
+.sortable-archive__status {
+	color: var( --color-subtle, #54595d );
+	font-size: 0.875rem;
+}
+
+.sortable-archive__status:empty {
+	display: none;
+}
+
+.sortable-archive__game--solved .sortable-archive__status {
+	color: var( --color-success, #177860 );
 }
 
 .sortable-practice__title {

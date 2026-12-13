@@ -5,6 +5,8 @@
 	<p class="sortable-game__meta">
 		{% if practice_game_id %}
 		<span>Practice game · <a href="{{ url_for('index') }}">Back to today's game</a></span>
+		{% elif is_archived_game %}
+		<span>#{{ game_config.number }} · <a href="{{ url_for('archive') }}">Archive</a> · <a href="{{ url_for('index') }}">Today's game</a></span>
 		{% else %}
 		<span>#{{ game_config.number }}</span>
 		<span>{{ game_config.date }}</span>
@@ -62,7 +64,12 @@
 			Copy
 		</button>
 		<p class="sortable-result__next">
+			{% if is_archived_game %}
+			Play <a href="{{ url_for('index') }}">today's game</a>, or choose another game from the <a href="{{ url_for('archive') }}">archive</a>.
+			{% else %}
 			Come back tomorrow for a new game{% for game in other_games %}{% if loop.first %}, or play {% elif loop.last %} or {% else %}, {% endif %}<a href="{{ game.url }}">{{ game.name }}</a>{% if loop.last %} while you wait{% endif %}{% endfor %}.
+			Missed a day? Play past games in the <a href="{{ url_for('archive') }}">archive</a>.
+			{% endif %}
 		</p>
 	</div>
 

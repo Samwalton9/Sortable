@@ -93,19 +93,30 @@ def game_number(date: datetime.date) -> int:
     return (date - app.config["FIRST_GAME_DATE"]).days + 1
 
 
-def requested_date() -> datetime.date:
-    """Return today's date, or the 'date' parameter in debug mode.
+def is_published(date: datetime.date) -> bool:
+    """Return whether players can see the game for a date.
 
-    The 'date' parameter lets you preview games locally. It is disabled in
-    production, so that players cannot see future games.
+    Players can see today's game and past games, but not future games.
+    """
+    return app.config["FIRST_GAME_DATE"] <= date <= today_utc()
+
+
+def requested_date() -> datetime.date:
+    """Return the 'date' parameter, or today's date if there is none.
+
+    Players use the 'date' parameter to play past games from the archive.
+    In debug mode, it also lets you preview future games locally.
     """
     date_param = request.args.get("date")
-    if date_param and app.debug:
-        try:
-            return datetime.date.fromisoformat(date_param)
-        except ValueError:
-            abort(400)
-    return today_utc()
+    if not date_param:
+        return today_utc()
+    try:
+        date = datetime.date.fromisoformat(date_param)
+    except ValueError:
+        abort(400)
+    if not is_published(date) and not app.debug:
+        abort(404)
+    return date
 
 
 def load_practice_game_or_404(practice_game_id: str):
@@ -130,10 +141,17 @@ def index():
     else:
         date = requested_date()
         try:
-            game = game_store.get_game(date)
+            # Do not generate a game for a past date that has none. Its
+            # values would come from a newer snapshot than that date.
+            if date < today_utc() and not app.debug:
+                game = game_store.find_existing_game(date)
+            else:
+                game = game_store.get_game(date)
         except Exception:
             app.logger.exception("Could not get the game for %s", date)
             return render_template("error.html"), 503
+        if game is None:
+            abort(404)
 
     game_config = {
         "date": date.isoformat(),
@@ -149,6 +167,7 @@ def index():
         game=game,
         game_config=game_config,
         practice_game_id=practice_game_id,
+        is_archived_game=not practice_game_id and date < today_utc(),
         practice_categories=sorted(generators.GAME_GENERATORS) if app.debug else [],
     )
 
@@ -156,6 +175,31 @@ def index():
 @app.route("/info")
 def info():
     return render_template("info.html")
+
+
+@app.route("/archive")
+def archive():
+    """List today's game and the past games, the newest first."""
+    archived_games = []
+    date = today_utc()
+    while date >= app.config["FIRST_GAME_DATE"]:
+        try:
+            game = game_store.find_existing_game(date)
+        except Exception:
+            app.logger.exception("Could not load the game for %s", date)
+            game = None
+        if game:
+            archived_games.append(
+                {
+                    "date": date.isoformat(),
+                    "number": game_number(date),
+                    "title": game.title,
+                    "gameId": game.fingerprint(),
+                    "isToday": date == today_utc(),
+                }
+            )
+        date -= datetime.timedelta(days=1)
+    return render_template("archive.html", archived_games=archived_games)
 
 
 @app.route("/debug/new-game", methods=["POST"])
@@ -186,7 +230,7 @@ def check_guess():
     if request_json.get("practiceId"):
         game = load_practice_game_or_404(str(request_json["practiceId"]))
     # Do not give answers for future games.
-    elif date > today_utc() and not app.debug:
+    elif not is_published(date) and not app.debug:
         return jsonify(error="This game is not available yet."), 404
     else:
         game = game_store.find_existing_game(date)

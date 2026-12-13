@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Archive · Sortable{% endblock %}
+{% block content %}
+<section class="sortable-archive" aria-labelledby="sortable-archive-title">
+	<h2 id="sortable-archive-title" class="sortable-archive__title">Archive</h2>
+	<p class="sortable-archive__help">Play the games that you missed. New games appear here on their day.</p>
+	{% if archived_games %}
+	<ol class="sortable-archive__list">
+		{% for archived_game in archived_games %}
+		<li>
+			<a class="sortable-archive__game" href="{{ url_for('index') if archived_game.isToday else url_for('index', date=archived_game.date) }}" data-date="{{ archived_game.date }}" data-game-id="{{ archived_game.gameId }}">
+				<span class="sortable-archive__meta">
+					<span>#{{ archived_game.number }}{% if archived_game.isToday %} · Today{% endif %}</span>
+					<span>{{ archived_game.date }}</span>
+				</span>
+				<span class="sortable-archive__game-title">{{ archived_game.title }}</span>
+				<span class="sortable-archive__status"></span>
+			</a>
+		</li>
+		{% endfor %}
+	</ol>
+	{% else %}
+	<p>There are no games yet.</p>
+	{% endif %}
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+	// Show the progress that this browser saved for each game. sortable.js
+	// saves the progress with the same key.
+	document.querySelectorAll( '.sortable-archive__game' ).forEach( ( gameLink ) => {
+		let gameState = null;
+		try {
+			gameState = JSON.parse( window.localStorage.getItem(
+				'sortable-game-' + gameLink.dataset.date + '-' + gameLink.dataset.gameId
+			) );
+		} catch ( error ) {
+			// Storage is not available. The list still works without it.
+		}
+		if ( !gameState || !Array.isArray( gameState.guesses ) || !gameState.guesses.length ) {
+			return;
+		}
+		const guessCount = gameState.guesses.length;
+		const statusElement = gameLink.querySelector( '.sortable-archive__status' );
+		if ( gameState.solved ) {
+			statusElement.textContent = 'Solved in ' + guessCount + ( guessCount === 1 ? ' guess' : ' guesses' );
+			gameLink.classList.add( 'sortable-archive__game--solved' );
+		} else {
+			statusElement.textContent = 'Started';
+		}
+	} );
+</script>
+{% endblock %}

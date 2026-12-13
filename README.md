@@ -9,6 +9,11 @@ Sortable collects no data about players. Progress for each day is kept only
 in the player's browser (`localStorage`), so a player cannot play the same
 day again in that browser.
 
+The archive page (`/archive`) lists today's game and all past games, so that
+players can play the days that they missed. A past game opens at
+`/?date=YYYY-MM-DD`. Future dates give a 404, and so does a past date
+without a saved game: Sortable does not generate games for past dates.
+
 ## How games are chosen
 
 1. If `games/YYYY-MM-DD.json` exists for today (UTC), Sortable uses it. On
@@ -54,7 +59,7 @@ venv/bin/flask --app app run --debug
 ```
 
 Open http://127.0.0.1:5000/. In debug mode, `?date=YYYY-MM-DD` shows the game
-for another date.
+for any date, also a future date.
 
 To prototype a category, use the "Prototype a category" panel at the bottom
 of the page. It is only there in debug mode. Each button generates a new game

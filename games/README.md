@@ -61,5 +61,5 @@ toolforge jobs logs check-games
 ```
 
 To preview a game locally, run the app in debug mode and open
-`http://127.0.0.1:5000/?date=2026-12-25`. The `date` parameter does not work
-in production.
+`http://127.0.0.1:5000/?date=2026-12-25`. In production, the `date` parameter
+works only for today and past dates.
