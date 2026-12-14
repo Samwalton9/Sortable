@@ -44,6 +44,9 @@
 			Submit guess
 		</button>
 		<span id="sortable-guess-count" class="sortable-game__guess-count"></span>
+		{% if game_config.solutionUrl %}
+		<button id="sortable-debug-solve" type="button" class="cdx-button sortable-game__debug-solve">Debug: solve</button>
+		{% endif %}
 	</div>
 
 	<div id="sortable-status" class="sortable-game__status" role="status" aria-live="polite"></div>

@@ -582,6 +582,20 @@
 		}
 	}
 
+	/**
+	 * Only in debug mode: put the items in the correct order and submit them.
+	 */
+	async function debugSolve() {
+		if ( gameState.solved || isSubmitting ) {
+			return;
+		}
+		const solutionParams = config.practiceId ? { practice: config.practiceId } : { date: config.date };
+		const response = await fetch( config.solutionUrl + '?' + new URLSearchParams( solutionParams ) );
+		gameState.order = ( await response.json() ).order;
+		render();
+		submitGuess();
+	}
+
 	async function copyShareText() {
 		try {
 			await navigator.clipboard.writeText( shareTextElement.value );
@@ -595,6 +609,9 @@
 	config.items.forEach( ( item ) => itemElements.set( item.id, makeItemElement( item ) ) );
 	submitButton.addEventListener( 'click', submitGuess );
 	copyButton.addEventListener( 'click', copyShareText );
+	if ( config.solutionUrl ) {
+		document.getElementById( 'sortable-debug-solve' ).addEventListener( 'click', debugSolve );
+	}
 	if ( statsDialog ) {
 		statsOpenButton.addEventListener( 'click', openStats );
 		document.getElementById( 'sortable-stats-close' ).addEventListener( 'click', () => statsDialog.close() );

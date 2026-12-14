@@ -167,6 +167,15 @@ class PlayStatsRecordingTest(unittest.TestCase):
     def test_stats_reject_an_invalid_date(self):
         self.assertEqual(self.client.get("/api/stats?date=today").status_code, 400)
 
+    def test_debug_solution_is_not_available_in_production(self):
+        self.assertEqual(self.client.get("/debug/solution?date=2026-12-10").status_code, 404)
+
+    def test_debug_solution_solves_the_game(self):
+        with mock.patch.dict(sortable_app.app.config, DEBUG=True):
+            solution = self.client.get("/debug/solution?date=2026-12-10").get_json()
+        response = self.client.post("/api/guess", json={"date": "2026-12-10", "order": solution["order"]})
+        self.assertTrue(response.get_json()["solved"])
+
     def test_solves_when_the_stats_cannot_be_saved(self):
         with mock.patch.object(self.play_stats_store, "record_solve", side_effect=OSError):
             self.assertTrue(self.guess(TODAY, solve=True, guess_count=2).get_json()["solved"])

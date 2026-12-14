@@ -170,6 +170,8 @@ def index():
         "shareUrl": app.config["PUBLIC_URL"] or request.url_root,
         "practiceId": practice_game_id,
         "isArchived": is_archived_game,
+        # Only in debug mode: the page gets a button that solves the game.
+        "solutionUrl": url_for("debug_solution") if app.debug else None,
     }
     return render_template(
         "index.html",
@@ -242,6 +244,25 @@ def new_practice_game():
         today_utc(), generator_context(), generator_name, seed=secrets.token_hex(8)
     )
     return redirect(url_for("index", practice=game_store.save_practice_game(game)))
+
+
+@app.route("/debug/solution")
+def debug_solution():
+    """Return the correct order of the item ids, to test a solve locally."""
+    if not app.debug:
+        abort(404)
+    practice_game_id = request.args.get("practice")
+    if practice_game_id:
+        game = load_practice_game_or_404(practice_game_id)
+    else:
+        try:
+            game = game_store.find_existing_game(datetime.date.fromisoformat(request.args.get("date", "")))
+        except ValueError:
+            abort(400)
+    if game is None:
+        abort(404)
+    start_order = game.start_order()
+    return jsonify(order=[start_order.index(position) for position in range(len(start_order))])
 
 
 @app.route("/api/guess", methods=["POST"])

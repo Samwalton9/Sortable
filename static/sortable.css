@@ -404,6 +404,11 @@ a:visited {
 	color: var( --color-subtle, #54595d );
 }
 
+/* Only in debug mode. */
+.sortable-game__debug-solve {
+	margin-left: auto;
+}
+
 .sortable-game__status {
 	min-height: 1.5em;
 	margin-top: 12px;
