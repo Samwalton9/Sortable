@@ -53,16 +53,27 @@
 	<div id="sortable-result" class="sortable-result" hidden>
 		<div class="cdx-message cdx-message--block cdx-message--success">
 			<span class="cdx-message__icon"></span>
-			<div class="cdx-message__content" id="sortable-result-message"></div>
+			<div class="cdx-message__content sortable-result__message">
+				<span id="sortable-result-message"></span>
+				{% if not practice_game_id %}
+				<button id="sortable-stats-open" type="button" class="cdx-button">
+					<span class="cdx-icon cdx-icon--small" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M1 1h2v16h16v2H1z"/><path d="M5 9h3v6H5zm5-5h3v11h-3zm5 7h3v4h-3z"/></svg></span>
+					View results
+				</button>
+				{% endif %}
+			</div>
 		</div>
 		<label class="sortable-result__label" for="sortable-share-text">Share your result</label>
 		<div class="cdx-text-area">
 			<textarea id="sortable-share-text" class="cdx-text-area__textarea" rows="3" readonly></textarea>
 		</div>
-		<button id="sortable-copy" type="button" class="cdx-button">
-			<span class="cdx-icon cdx-icon--small" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M13 19H1V7h6V1h12v12h-6zm-6-6V9H3v8h8v-4zm2-2h8V3H9z"/></svg></span>
-			Copy
-		</button>
+		<div class="sortable-result__copy">
+			<button id="sortable-copy" type="button" class="cdx-button">
+				<span class="cdx-icon cdx-icon--small" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M13 19H1V7h6V1h12v12h-6zm-6-6V9H3v8h8v-4zm2-2h8V3H9z"/></svg></span>
+				Copy
+			</button>
+			<span id="sortable-copy-status" class="sortable-result__copy-status" role="status" aria-live="polite"></span>
+		</div>
 		<p class="sortable-result__next">
 			{% if is_archived_game %}
 			Play <a href="{{ url_for('index') }}">today's game</a>, or choose another game from the <a href="{{ url_for('archive') }}">archive</a>.
@@ -72,6 +83,32 @@
 			{% endif %}
 		</p>
 	</div>
+
+	{% if not practice_game_id %}
+	<dialog id="sortable-stats-dialog" class="cdx-dialog sortable-stats-dialog" aria-labelledby="sortable-stats-title">
+		<header class="cdx-dialog__header cdx-dialog__header--default">
+			<div class="cdx-dialog__header__title-group">
+				<h2 id="sortable-stats-title" class="cdx-dialog__header__title">Results</h2>
+			</div>
+			<button id="sortable-stats-close" type="button" class="cdx-button cdx-button--weight-quiet cdx-button--icon-only cdx-dialog__header__close-button" aria-label="Close">
+				<span class="cdx-icon cdx-icon--medium" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m4.34 2.93 12.73 12.73-1.41 1.41L2.93 4.35z"/><path d="M17.07 4.34 4.34 17.07l-1.41-1.41L15.66 2.93z"/></svg></span>
+			</button>
+		</header>
+		<div class="cdx-dialog__body cdx-dialog__body--no-footer">
+			{% if is_archived_game %}
+			<p class="sortable-stats__note">Results from the day this game was live.</p>
+			{% endif %}
+			<p id="sortable-stats-summary" class="sortable-stats__summary"></p>
+			{# Screen readers get the same words in each row, so they skip this header. #}
+			<div id="sortable-stats-header" class="sortable-stats__row sortable-stats__header" aria-hidden="true" hidden>
+				<span class="sortable-stats__label">Guesses</span>
+				<span></span>
+				<span>Players</span>
+			</div>
+			<ul id="sortable-stats-chart" class="sortable-stats__chart" aria-label="Number of players for each guess count" hidden></ul>
+		</div>
+	</dialog>
+	{% endif %}
 
 	<noscript>
 		<div class="cdx-message cdx-message--block cdx-message--warning">

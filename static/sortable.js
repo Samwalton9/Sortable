@@ -23,6 +23,7 @@
 	const listElement = document.getElementById( 'sortable-list' );
 	const submitButton = document.getElementById( 'sortable-submit' );
 	const guessCountElement = document.getElementById( 'sortable-guess-count' );
+	const actionsElement = submitButton.closest( '.sortable-game__actions' );
 	const statusElement = document.getElementById( 'sortable-status' );
 	// Screen readers read this element. It is not visible.
 	const announcerElement = document.getElementById( 'sortable-announcer' );
@@ -31,6 +32,13 @@
 	const asOfElement = document.getElementById( 'sortable-as-of' );
 	const shareTextElement = document.getElementById( 'sortable-share-text' );
 	const copyButton = document.getElementById( 'sortable-copy' );
+	const copyStatusElement = document.getElementById( 'sortable-copy-status' );
+	// Practice games have no statistics, so their page has no dialog.
+	const statsDialog = document.getElementById( 'sortable-stats-dialog' );
+	const statsOpenButton = document.getElementById( 'sortable-stats-open' );
+	const statsSummaryElement = document.getElementById( 'sortable-stats-summary' );
+	const statsHeaderElement = document.getElementById( 'sortable-stats-header' );
+	const statsChartElement = document.getElementById( 'sortable-stats-chart' );
 
 	const itemElements = new Map();
 	let dragState = null;
@@ -343,7 +351,9 @@
 		guessCountElement.textContent = guessCount ?
 			guessCount + ( guessCount === 1 ? ' guess' : ' guesses' ) : '';
 		submitButton.disabled = gameState.solved || isSubmitting;
-		submitButton.hidden = gameState.solved;
+		// After a solve, the result message tells the guess count.
+		actionsElement.hidden = gameState.solved;
+		statusElement.hidden = gameState.solved;
 
 		if ( gameState.solved ) {
 			renderSolved();
@@ -452,7 +462,9 @@
 			gameState.revealedItems = guessResult.items;
 			gameState.unit = guessResult.unit || '';
 			gameState.asOf = guessResult.asOf || '';
-			statusElement.textContent = 'All items are in the correct order.';
+			// The result message shows the solve. Screen readers still hear it.
+			statusElement.textContent = '';
+			announcerElement.textContent = 'All items are in the correct order.';
 		} else {
 			const correctCount = guessResult.correct.filter( Boolean ).length;
 			statusElement.textContent = correctCount + ' of ' + guessResult.correct.length +
@@ -467,18 +479,132 @@
 		} );
 	}
 
+	/**
+	 * Return the guess count group of the server statistics: 1, 2, 3, 4 or 5+.
+	 */
+	function guessCountGroup( guessCount ) {
+		return guessCount < 5 ? String( guessCount ) : '5+';
+	}
+
+	function makeVisuallyHiddenText( text ) {
+		const hiddenElement = document.createElement( 'span' );
+		hiddenElement.className = 'sortable-visually-hidden';
+		hiddenElement.textContent = text;
+		return hiddenElement;
+	}
+
+	function guessGroupSuffix( groupLabel ) {
+		if ( groupLabel === '5+' ) {
+			return ' or more guesses';
+		}
+		return groupLabel === '1' ? ' guess' : ' guesses';
+	}
+
+	function buildStatsSummary( statsResult, playerGroup ) {
+		const playerCount = statsResult.playerCount;
+		if ( !playerCount ) {
+			return config.isArchived ?
+				'No results were recorded.' :
+				'No results yet.';
+		}
+		let summaryText = ( playerCount === 1 ? '1 player' : playerCount.toLocaleString( 'en' ) + ' players' ) +
+			( config.isArchived ? ' solved this game.' : ' solved today\'s game.' );
+		const playerIndex = statsResult.groups.findIndex( ( group ) => group.label === playerGroup );
+		if ( playerIndex === -1 ) {
+			return summaryText;
+		}
+		// The players in the groups after the player's group needed more guesses.
+		const beatenCount = statsResult.groups.slice( playerIndex + 1 )
+			.reduce( ( total, group ) => total + group.count, 0 );
+		if ( beatenCount > 0 ) {
+			const beatenPercent = Math.round( beatenCount / playerCount * 100 );
+			summaryText += ' You did better than ' +
+				( beatenPercent < 1 ? 'less than 1%' : beatenPercent + '%' ) + ' of them.';
+		}
+		return summaryText;
+	}
+
+	function renderStats( statsResult ) {
+		const playerGroup = gameState.solved ? guessCountGroup( gameState.guesses.length ) : null;
+		statsSummaryElement.textContent = buildStatsSummary( statsResult, playerGroup );
+		statsHeaderElement.hidden = !statsResult.playerCount;
+		statsChartElement.hidden = !statsResult.playerCount;
+		const largestCount = Math.max( 1, ...statsResult.groups.map( ( group ) => group.count ) );
+		statsChartElement.replaceChildren( ...statsResult.groups.map( ( group ) => {
+			const rowElement = document.createElement( 'li' );
+			rowElement.className = 'sortable-stats__row';
+			rowElement.classList.toggle( 'sortable-stats__row--player', group.label === playerGroup );
+
+			const labelElement = document.createElement( 'span' );
+			labelElement.className = 'sortable-stats__label';
+			labelElement.append( group.label, makeVisuallyHiddenText( guessGroupSuffix( group.label ) + ':' ) );
+
+			const trackElement = document.createElement( 'span' );
+			trackElement.className = 'sortable-stats__track';
+			const barElement = document.createElement( 'span' );
+			barElement.className = 'sortable-stats__bar';
+			barElement.hidden = !group.count;
+			barElement.style.width = ( group.count / largestCount * 100 ) + '%';
+			trackElement.appendChild( barElement );
+
+			const countElement = document.createElement( 'span' );
+			countElement.className = 'sortable-stats__count';
+			countElement.append(
+				group.count.toLocaleString( 'en' ),
+				makeVisuallyHiddenText( group.count === 1 ? ' player' : ' players' )
+			);
+			// The text tells the player's group too, so that colour is not the only sign.
+			if ( group.label === playerGroup ) {
+				countElement.append( ' · You' );
+			}
+
+			rowElement.append( labelElement, trackElement, countElement );
+			return rowElement;
+		} ) );
+	}
+
+	async function openStats() {
+		statsSummaryElement.textContent = 'Loading the results…';
+		statsHeaderElement.hidden = true;
+		statsChartElement.hidden = true;
+		if ( !statsDialog.open ) {
+			statsDialog.showModal();
+		}
+		try {
+			const response = await fetch( config.statsUrl + '?date=' + encodeURIComponent( config.date ) );
+			const statsResult = await response.json();
+			if ( !response.ok ) {
+				throw new Error( statsResult.error || 'The results could not be loaded.' );
+			}
+			renderStats( statsResult );
+		} catch ( error ) {
+			statsSummaryElement.textContent = 'The results could not be loaded. Please try again.';
+		}
+	}
+
 	async function copyShareText() {
 		try {
 			await navigator.clipboard.writeText( shareTextElement.value );
-			statusElement.textContent = 'Copied to the clipboard.';
+			copyStatusElement.textContent = 'Copied to the clipboard.';
 		} catch ( error ) {
 			shareTextElement.select();
-			statusElement.textContent = 'Select the text and copy it.';
+			copyStatusElement.textContent = 'Select the text and copy it.';
 		}
 	}
 
 	config.items.forEach( ( item ) => itemElements.set( item.id, makeItemElement( item ) ) );
 	submitButton.addEventListener( 'click', submitGuess );
 	copyButton.addEventListener( 'click', copyShareText );
+	if ( statsDialog ) {
+		statsOpenButton.addEventListener( 'click', openStats );
+		document.getElementById( 'sortable-stats-close' ).addEventListener( 'click', () => statsDialog.close() );
+		// A click on the backdrop closes the dialog. The dialog content covers
+		// the dialog element, so only a backdrop click has the dialog as target.
+		statsDialog.addEventListener( 'click', ( event ) => {
+			if ( event.target === statsDialog ) {
+				statsDialog.close();
+			}
+		} );
+	}
 	render();
 }() );

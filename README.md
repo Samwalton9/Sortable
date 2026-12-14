@@ -9,7 +9,8 @@ Sortable collects no personal data about players. Progress for each day is
 kept only in the player's browser (`localStorage`), so a player cannot play
 the same day again in that browser. When a player solves the game on its day,
 the server adds one to a total for the number of guesses, but does not store
-any other per-player data.
+any other per-player data. After a solve, a button opens a dialog that shows
+these totals as a histogram (`GET /api/stats?date=YYYY-MM-DD`).
 
 The archive page (`/archive`) lists today's game and all past games, so that
 players can play the days that they missed. A past game opens at

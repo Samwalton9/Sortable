@@ -138,6 +138,35 @@ class PlayStatsRecordingTest(unittest.TestCase):
         self.assertTrue(response.get_json()["solved"])
         self.assertEqual(sum(self.totals(TODAY).values()), 0)
 
+    def test_stats_returns_the_totals_in_order(self):
+        for guess_count in (1, 3, 3, 7):
+            self.guess(TODAY, solve=True, guess_count=guess_count)
+        stats = self.client.get("/api/stats?date=2026-12-10").get_json()
+        self.assertEqual(
+            stats["groups"],
+            [
+                {"label": "1", "count": 1},
+                {"label": "2", "count": 0},
+                {"label": "3", "count": 2},
+                {"label": "4", "count": 0},
+                {"label": "5+", "count": 1},
+            ],
+        )
+        self.assertEqual(stats["playerCount"], 4)
+
+    def test_stats_for_a_past_game(self):
+        stats = self.client.get("/api/stats?date=2026-12-09").get_json()
+        self.assertEqual(stats["playerCount"], 0)
+
+    def test_stats_reject_a_future_date(self):
+        self.assertEqual(self.client.get("/api/stats?date=2026-12-11").status_code, 404)
+
+    def test_stats_reject_a_date_without_a_game(self):
+        self.assertEqual(self.client.get("/api/stats?date=2026-12-05").status_code, 404)
+
+    def test_stats_reject_an_invalid_date(self):
+        self.assertEqual(self.client.get("/api/stats?date=today").status_code, 400)
+
     def test_solves_when_the_stats_cannot_be_saved(self):
         with mock.patch.object(self.play_stats_store, "record_solve", side_effect=OSError):
             self.assertTrue(self.guess(TODAY, solve=True, guess_count=2).get_json()["solved"])

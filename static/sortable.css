@@ -427,6 +427,26 @@ a:visited {
 	width: 100%;
 }
 
+/* The result message on the left and the results button on the right. On a
+   narrow screen, the button goes below the message. */
+.sortable-result__message {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 16px;
+}
+
+.sortable-result__copy {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.sortable-result__copy-status {
+	color: var( --color-subtle, #54595d );
+}
+
 .sortable-result__label {
 	margin-top: 8px;
 	font-weight: bold;
@@ -441,6 +461,105 @@ a:visited {
 	color: var( --color-subtle, #54595d );
 }
 
+/* The results dialog is a native <dialog> with the Codex dialog styles. */
+.sortable-stats-dialog {
+	/* .cdx-dialog sets height: unset, which removes the browser's height
+	   for a dialog. A modal dialog then fills the window. */
+	height: fit-content;
+	margin: auto;
+	padding: 0;
+}
+
+/* .cdx-dialog sets display: flex, which would show a closed dialog. */
+.sortable-stats-dialog:not( [ open ] ) {
+	display: none;
+}
+
+.sortable-stats-dialog::backdrop {
+	background-color: var( --background-color-backdrop-light, rgba( 255, 255, 255, 0.65 ) );
+}
+
+.sortable-stats__note {
+	margin: 0 0 8px;
+	color: var( --color-subtle, #54595d );
+	font-style: italic;
+}
+
+.sortable-stats__summary {
+	margin: 0 0 16px;
+}
+
+.sortable-stats__chart {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.sortable-stats__chart[ hidden ] {
+	display: none;
+}
+
+/* Each row: the guess count, the bar, then the number of players. */
+.sortable-stats__row {
+	display: grid;
+	grid-template-columns: 4rem 1fr 5rem;
+	align-items: center;
+	gap: 8px;
+	font-size: 0.875rem;
+}
+
+.sortable-stats__header {
+	margin-bottom: 4px;
+	color: var( --color-subtle, #54595d );
+	font-size: 0.75rem;
+}
+
+.sortable-stats__header[ hidden ] {
+	display: none;
+}
+
+.sortable-stats__header .sortable-stats__label {
+	font-weight: normal;
+}
+
+.sortable-stats__label {
+	font-weight: bold;
+	text-align: right;
+}
+
+.sortable-stats__track {
+	display: flex;
+	height: 1.25rem;
+}
+
+.sortable-stats__bar {
+	min-width: 4px;
+	border-radius: 0 4px 4px 0;
+	background-color: var( --color-placeholder, #72777d );
+}
+
+.sortable-stats__bar[ hidden ] {
+	display: none;
+}
+
+.sortable-stats__row--player .sortable-stats__bar {
+	background-color: var( --color-progressive, #36c );
+}
+
+.sortable-stats__count {
+	color: var( --color-subtle, #54595d );
+	font-variant-numeric: tabular-nums;
+}
+
+.sortable-stats__row--player .sortable-stats__count {
+	color: var( --color-base, #202122 );
+	font-weight: bold;
+}
+
+.sortable-game__actions[ hidden ],
 .sortable-game__actions [ hidden ] {
 	display: none;
 }

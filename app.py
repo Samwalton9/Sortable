@@ -159,21 +159,24 @@ def index():
         if game is None:
             abort(404)
 
+    is_archived_game = not practice_game_id and date < today_utc()
     game_config = {
         "date": date.isoformat(),
         "gameId": game.fingerprint(),
         "number": game_number(date),
         "items": game.public_items(),
         "guessUrl": url_for("check_guess"),
+        "statsUrl": url_for("game_stats"),
         "shareUrl": app.config["PUBLIC_URL"] or request.url_root,
         "practiceId": practice_game_id,
+        "isArchived": is_archived_game,
     }
     return render_template(
         "index.html",
         game=game,
         game_config=game_config,
         practice_game_id=practice_game_id,
-        is_archived_game=not practice_game_id and date < today_utc(),
+        is_archived_game=is_archived_game,
         practice_categories=sorted(generators.GAME_GENERATORS) if app.debug else [],
     )
 
@@ -281,6 +284,30 @@ def check_guess():
         response["unit"] = game.unit
         response["asOf"] = game.as_of
     return jsonify(response)
+
+
+@app.route("/api/stats")
+def game_stats():
+    """Return the guess count totals of the solves on the day of a game."""
+    try:
+        date = datetime.date.fromisoformat(request.args.get("date", ""))
+    except ValueError:
+        return jsonify(error="The request needs a 'date'."), 400
+    if not is_published(date) and not app.debug:
+        return jsonify(error="This game is not available yet."), 404
+    try:
+        game = game_store.find_existing_game(date)
+        totals = game and play_stats_store.load_totals(date, game.fingerprint())
+    except Exception:
+        app.logger.exception("Could not load the play statistics for %s", date)
+        return jsonify(error="The statistics could not be loaded."), 503
+    if game is None:
+        return jsonify(error="There is no game for this date."), 404
+    # A list keeps the groups in order.
+    return jsonify(
+        groups=[{"label": group, "count": count} for group, count in totals.items()],
+        playerCount=sum(totals.values()),
+    )
 
 
 def record_solve(date: datetime.date, game_id: str, guess_count) -> None:
