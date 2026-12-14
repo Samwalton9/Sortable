@@ -15,7 +15,13 @@
 				</span>
 				<span class="sortable-archive__game-title">{{ archived_game.title }}</span>
 				<span class="sortable-archive__footer">
-					<span class="sortable-archive__status"></span>
+					<span class="sortable-archive__results">
+						<span class="sortable-archive__status"></span>
+						{# Games from before the statistics have no count. #}
+						{% if archived_game.playerCount %}
+						<span class="sortable-archive__player-count">Solved by {{ "{:,}".format(archived_game.playerCount) }} {{ "player" if archived_game.playerCount == 1 else "players" }}</span>
+						{% endif %}
+					</span>
 					{% if archived_game.submittedBy %}
 					<span class="sortable-archive__submitter">by {{ archived_game.submittedBy }}</span>
 					{% endif %}

@@ -200,6 +200,11 @@ def archive():
             app.logger.exception("Could not load the game for %s", date)
             game = None
         if game:
+            try:
+                player_count = sum(play_stats_store.load_totals(date, game.fingerprint()).values())
+            except Exception:
+                app.logger.exception("Could not load the play statistics for %s", date)
+                player_count = 0
             archived_games.append(
                 {
                     "date": date.isoformat(),
@@ -207,6 +212,7 @@ def archive():
                     "title": game.title,
                     "gameId": game.fingerprint(),
                     "submittedBy": game.submitted_by,
+                    "playerCount": player_count,
                     "isToday": date == today_utc(),
                 }
             )

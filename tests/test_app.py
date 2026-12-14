@@ -62,6 +62,14 @@ class ArchiveTest(unittest.TestCase):
         write_manual_game(self.games_dir, TODAY, "Today's game", submitted_by="Samwalton9")
         self.assertIn("by Samwalton9", self.client.get("/archive").get_data(as_text=True))
 
+    def test_archive_shows_the_number_of_players(self):
+        game_id = sortable_app.game_store.find_existing_game(TODAY).fingerprint()
+        for guess_count in (2, 3):
+            sortable_app.play_stats_store.record_solve(TODAY, game_id, guess_count)
+        page = self.client.get("/archive").get_data(as_text=True)
+        self.assertIn("Solved by 2 players", page)
+        self.assertEqual(page.count("Solved by"), 1)
+
     def test_shows_a_past_game(self):
         response = self.client.get("/?date=2026-12-09")
         self.assertEqual(response.status_code, 200)

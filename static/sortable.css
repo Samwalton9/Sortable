@@ -630,8 +630,8 @@ a:visited {
 	font-weight: bold;
 }
 
-/* The progress on the left and the submitter on the right. The row is
-   hidden when both are empty. */
+/* The progress and the number of players on the left, and the submitter on
+   the right. The row is hidden when all of them are empty. */
 .sortable-archive__footer {
 	display: none;
 	gap: 8px;
@@ -639,8 +639,15 @@ a:visited {
 	font-size: 0.875rem;
 }
 
-.sortable-archive__footer:has( > :not( :empty ) ) {
+.sortable-archive__footer:has( .sortable-archive__status:not( :empty ), .sortable-archive__player-count, .sortable-archive__submitter ) {
 	display: flex;
+	align-items: flex-end;
+}
+
+/* The progress of the player, with the number of players below it. */
+.sortable-archive__results {
+	display: flex;
+	flex-direction: column;
 }
 
 .sortable-archive__submitter {
