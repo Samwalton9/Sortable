@@ -506,9 +506,21 @@ a:visited {
 	font-weight: bold;
 }
 
-.sortable-archive__status {
+/* The progress on the left and the submitter on the right. The row is
+   hidden when both are empty. */
+.sortable-archive__footer {
+	display: none;
+	gap: 8px;
 	color: var( --color-subtle, #54595d );
 	font-size: 0.875rem;
+}
+
+.sortable-archive__footer:has( > :not( :empty ) ) {
+	display: flex;
+}
+
+.sortable-archive__submitter {
+	margin-left: auto;
 }
 
 .sortable-archive__status:empty {

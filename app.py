@@ -195,6 +195,7 @@ def archive():
                     "number": game_number(date),
                     "title": game.title,
                     "gameId": game.fingerprint(),
+                    "submittedBy": game.submitted_by,
                     "isToday": date == today_utc(),
                 }
             )

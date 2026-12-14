@@ -12,12 +12,13 @@ FIRST_GAME_DATE = datetime.date(2026, 12, 1)
 TODAY = datetime.date(2026, 12, 10)
 
 
-def write_manual_game(games_dir: Path, date: datetime.date, title: str):
+def write_manual_game(games_dir: Path, date: datetime.date, title: str, **extra_keys):
     definition = {
         "title": title,
         "top_label": "Largest",
         "bottom_label": "Smallest",
         "items": [{"label": f"Item {value}", "value": value} for value in range(1, 7)],
+        **extra_keys,
     }
     (games_dir / f"{date.isoformat()}.json").write_text(json.dumps(definition), encoding="utf-8")
 
@@ -54,6 +55,10 @@ class ArchiveTest(unittest.TestCase):
         self.assertNotIn("Tomorrow&#39;s game", page)
         self.assertNotIn("Before the first game", page)
         self.assertLess(page.index("Yesterday&#39;s game"), page.index("The first game"))
+
+    def test_archive_shows_the_submitter(self):
+        write_manual_game(self.games_dir, TODAY, "Today's game", submitted_by="Samwalton9")
+        self.assertIn("by Samwalton9", self.client.get("/archive").get_data(as_text=True))
 
     def test_shows_a_past_game(self):
         response = self.client.get("/?date=2026-12-09")

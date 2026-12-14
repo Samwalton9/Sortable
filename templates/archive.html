@@ -14,7 +14,12 @@
 					<span>{{ archived_game.date }}</span>
 				</span>
 				<span class="sortable-archive__game-title">{{ archived_game.title }}</span>
-				<span class="sortable-archive__status"></span>
+				<span class="sortable-archive__footer">
+					<span class="sortable-archive__status"></span>
+					{% if archived_game.submittedBy %}
+					<span class="sortable-archive__submitter">by {{ archived_game.submittedBy }}</span>
+					{% endif %}
+				</span>
 			</a>
 		</li>
 		{% endfor %}
