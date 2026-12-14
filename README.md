@@ -5,9 +5,11 @@ with Wikimedia statistics. Each day, all players get the same 6 items to sort.
 When you submit a guess, the items in the correct position lock in place.
 When all items are in order, you get a result to share.
 
-Sortable collects no data about players. Progress for each day is kept only
-in the player's browser (`localStorage`), so a player cannot play the same
-day again in that browser.
+Sortable collects no personal data about players. Progress for each day is
+kept only in the player's browser (`localStorage`), so a player cannot play
+the same day again in that browser. When a player solves the game on its day,
+the server adds one to a total for the number of guesses, but does not store
+any other per-player data.
 
 The archive page (`/archive`) lists today's game and all past games, so that
 players can play the days that they missed. A past game opens at
@@ -112,6 +114,7 @@ Set these environment variables if the defaults do not fit:
 | `SORTABLE_PUBLIC_URL` | the request URL | The link in the share text. |
 | `SORTABLE_GAMES_DIR` | `$TOOL_DATA_DIR/games` on Toolforge, else `games/` | The directory of the manual games. |
 | `SORTABLE_CACHE_DIR` | `$TOOL_DATA_DIR/cache` on Toolforge, else `cache/` | The directory of the generated games. |
+| `SORTABLE_STATS_DIR` | `$TOOL_DATA_DIR/stats` on Toolforge, else `stats/` | The directory of the play statistics. |
 
 ## Deploy on Toolforge
 

@@ -7,6 +7,7 @@ from unittest import mock
 
 import app as sortable_app
 from sortable.games import GameStore
+from sortable.play_stats import PlayStatsStore
 
 FIRST_GAME_DATE = datetime.date(2026, 12, 1)
 TODAY = datetime.date(2026, 12, 10)
@@ -34,6 +35,7 @@ class ArchiveTest(unittest.TestCase):
 
         for patcher in (
             mock.patch.object(sortable_app, "game_store", store),
+            mock.patch.object(sortable_app, "play_stats_store", PlayStatsStore(Path(temp_dir.name) / "stats")),
             mock.patch.object(sortable_app, "today_utc", return_value=TODAY),
             mock.patch.dict(sortable_app.app.config, FIRST_GAME_DATE=FIRST_GAME_DATE, DEBUG=False),
         ):
@@ -85,6 +87,60 @@ class ArchiveTest(unittest.TestCase):
     def test_does_not_check_a_guess_for_a_future_game(self):
         response = self.client.post("/api/guess", json={"date": "2026-12-11", "order": [0, 1, 2, 3, 4, 5]})
         self.assertEqual(response.status_code, 404)
+
+
+class PlayStatsRecordingTest(unittest.TestCase):
+    def setUp(self):
+        temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(temp_dir.cleanup)
+        games_dir = Path(temp_dir.name) / "games"
+        games_dir.mkdir()
+        self.game_store = GameStore(games_dir, Path(temp_dir.name) / "cache", mock.Mock())
+        self.play_stats_store = PlayStatsStore(Path(temp_dir.name) / "stats")
+        for patcher in (
+            mock.patch.object(sortable_app, "game_store", self.game_store),
+            mock.patch.object(sortable_app, "play_stats_store", self.play_stats_store),
+            mock.patch.object(sortable_app, "today_utc", return_value=TODAY),
+            mock.patch.dict(sortable_app.app.config, FIRST_GAME_DATE=FIRST_GAME_DATE, DEBUG=False),
+        ):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        write_manual_game(games_dir, TODAY, "Today's game")
+        write_manual_game(games_dir, TODAY - datetime.timedelta(days=1), "Yesterday's game")
+        self.client = sortable_app.app.test_client()
+
+    def guess(self, date, solve, guess_count):
+        start_order = self.game_store.find_existing_game(date).start_order()
+        correct_order = [start_order.index(position) for position in range(len(start_order))]
+        return self.client.post("/api/guess", json={
+            "date": date.isoformat(),
+            "order": correct_order if solve else list(range(len(start_order))),
+            "guessCount": guess_count,
+        })
+
+    def totals(self, date):
+        return self.play_stats_store.load_totals(date, self.game_store.find_existing_game(date).fingerprint())
+
+    def test_records_a_solve_on_the_day(self):
+        self.assertTrue(self.guess(TODAY, solve=True, guess_count=3).get_json()["solved"])
+        self.assertEqual(self.totals(TODAY)["3"], 1)
+
+    def test_does_not_record_a_guess_that_does_not_solve(self):
+        self.assertFalse(self.guess(TODAY, solve=False, guess_count=3).get_json()["solved"])
+        self.assertEqual(sum(self.totals(TODAY).values()), 0)
+
+    def test_does_not_record_a_past_game(self):
+        self.guess(TODAY - datetime.timedelta(days=1), solve=True, guess_count=2)
+        self.assertEqual(sum(self.totals(TODAY - datetime.timedelta(days=1)).values()), 0)
+
+    def test_solves_with_an_invalid_guess_count(self):
+        response = self.guess(TODAY, solve=True, guess_count=26)
+        self.assertTrue(response.get_json()["solved"])
+        self.assertEqual(sum(self.totals(TODAY).values()), 0)
+
+    def test_solves_when_the_stats_cannot_be_saved(self):
+        with mock.patch.object(self.play_stats_store, "record_solve", side_effect=OSError):
+            self.assertTrue(self.guess(TODAY, solve=True, guess_count=2).get_json()["solved"])
 
 
 class FutureGamesTest(unittest.TestCase):

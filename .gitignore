@@ -3,6 +3,7 @@ __pycache__/
 /venv/
 /.venv/
 /cache/
+/stats/
 /.idea/
 # Manual games must not be public before their date. Keep them only in the
 # tool's home directory on Toolforge. See games/README.md.

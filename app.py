@@ -12,6 +12,7 @@ from flask import Flask, abort, jsonify, redirect, render_template, request, url
 
 from sortable import generators, site_statistics
 from sortable.games import GameDefinitionError, GameStore
+from sortable.play_stats import PlayStatsStore
 
 APP_DIR = Path(__file__).resolve().parent
 
@@ -19,7 +20,8 @@ APP_DIR = Path(__file__).resolve().parent
 # must be there: the container file system is not kept between deployments,
 # and the web service and the scheduled job do not share it. The manual games
 # are there too, because the repository is public and must not show future
-# answers. Locally, both directories are in the repository directory.
+# answers. The play statistics are there too. Locally, all three directories
+# are in the repository directory.
 DATA_DIR = Path(os.environ.get("TOOL_DATA_DIR", APP_DIR))
 
 app = Flask(__name__)
@@ -32,6 +34,8 @@ app.config.update(
     ),
     GAMES_DIR=Path(os.environ.get("SORTABLE_GAMES_DIR", DATA_DIR / "games")),
     CACHE_DIR=Path(os.environ.get("SORTABLE_CACHE_DIR", DATA_DIR / "cache")),
+    # The anonymous totals of the guess counts of solved games.
+    STATS_DIR=Path(os.environ.get("SORTABLE_STATS_DIR", DATA_DIR / "stats")),
     # The date of game number 1.
     FIRST_GAME_DATE=datetime.date.fromisoformat(
         os.environ.get("SORTABLE_FIRST_GAME_DATE", "2026-12-11")
@@ -83,6 +87,8 @@ game_store = GameStore(
     cache_dir=app.config["CACHE_DIR"],
     generate_game=generate_game,
 )
+
+play_stats_store = PlayStatsStore(app.config["STATS_DIR"])
 
 
 def today_utc() -> datetime.date:
@@ -263,6 +269,10 @@ def check_guess():
 
     response = {"correct": correct_positions, "solved": all(correct_positions)}
     if response["solved"]:
+        # Count only the solves on the day of the game, not the solves of
+        # practice games or of past games from the archive.
+        if not request_json.get("practiceId") and date == today_utc():
+            record_solve(date, game.fingerprint(), request_json.get("guessCount"))
         revealed_items = game.revealed_items()
         response["items"] = {
             str(item_id): {"display": item["display"], "url": item["url"]}
@@ -271,6 +281,14 @@ def check_guess():
         response["unit"] = game.unit
         response["asOf"] = game.as_of
     return jsonify(response)
+
+
+def record_solve(date: datetime.date, game_id: str, guess_count) -> None:
+    """Add a solve to the play statistics. An error does not stop the guess check."""
+    try:
+        play_stats_store.record_solve(date, game_id, guess_count)
+    except Exception:
+        app.logger.exception("Could not record a solve for %s", date)
 
 
 @app.after_request

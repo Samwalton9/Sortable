@@ -4,7 +4,9 @@
  * The page gives the items in a shuffled start order, without their values.
  * The server checks each guess and tells which positions are correct. The
  * client keeps the progress for each day in localStorage only, so that a
- * player cannot play the same day again.
+ * player cannot play the same day again. With each guess, the client sends
+ * the guess count. The server keeps an anonymous total of the guess counts
+ * of solved games.
  */
 ( function () {
 	'use strict';
@@ -413,7 +415,10 @@
 				body: JSON.stringify( {
 					date: config.date,
 					order: gameState.order,
-					practiceId: config.practiceId
+					practiceId: config.practiceId,
+					// The server counts the guesses of solved games, without
+					// data about the player.
+					guessCount: gameState.guesses.length + 1
 				} )
 			} );
 			const guessResult = await response.json();
